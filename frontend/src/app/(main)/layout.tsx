@@ -30,13 +30,16 @@ import {
     MessageSquare,
     ChevronRight,
     Terminal,
-    Bell
+    Bell,
+    PanelLeftClose,
+    PanelLeftOpen
 } from "lucide-react";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   
   const [apps, setApps] = useState<any[]>([]);
   const [workspaces, setWorkspaces] = useState<any[]>([]);
@@ -246,26 +249,40 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-64 h-screen bg-white text-[#111214] border-r border-slate-200/80 flex flex-col transition-transform duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
+        fixed inset-y-0 left-0 z-40 h-screen bg-white text-[#111214] border-r border-slate-200/80 flex flex-col transition-all duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
+        w-64 ${isSidebarCollapsed ? "lg:w-[72px]" : "lg:w-64"}
         ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:sticky lg:top-0 shrink-0
       `}>
-        <div className="px-5 py-3.5 flex items-center justify-between h-14 border-b border-slate-200/80 bg-white shrink-0">
-          <Link href="/" className="flex items-center gap-2 group">
+        <div className={`py-3.5 flex items-center h-14 border-b border-slate-200/80 bg-white shrink-0 ${isSidebarCollapsed ? "lg:justify-center lg:px-2 px-5 justify-between" : "px-5 justify-between"}`}>
+          <Link href="/" className={`flex items-center gap-2 group ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
             <Logo className="text-[#111214] group-hover:text-[#0D80D8] transition-colors" slashColor="text-[#0D80D8]" />
           </Link>
-          <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20 uppercase tracking-wider">
-            CONSOLE
-          </span>
+          <div className="flex items-center gap-2">
+            {!isSidebarCollapsed && (
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20 uppercase tracking-wider">
+                CONSOLE
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed((v) => !v)}
+              title={isSidebarCollapsed ? "Open sidebar" : "Close sidebar"}
+              aria-label={isSidebarCollapsed ? "Open sidebar" : "Close sidebar"}
+              className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-[#111214] hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              {isSidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            </button>
+          </div>
         </div>
         
         <nav className="flex-1 min-h-0 px-3 py-4 space-y-4 overflow-y-auto">
           {navGroups.map((group, idx) => {
-            const isExpanded = expandedGroups[group.title];
+            const isExpanded = isSidebarCollapsed ? true : expandedGroups[group.title];
             return (
               <div key={idx} className="flex flex-col">
                 <button 
                   onClick={() => toggleGroup(group.title)}
-                  className="w-full px-2.5 py-1 flex justify-between items-center text-slate-400 hover:text-[#111214] transition-colors rounded-md cursor-pointer"
+                  className={`w-full px-2.5 py-1 flex justify-between items-center text-slate-400 hover:text-[#111214] transition-colors rounded-md cursor-pointer ${isSidebarCollapsed ? "lg:hidden" : ""}`}
                 >
                   <span className="text-[10px] font-bold tracking-[0.16em] uppercase">{group.title}</span>
                   {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -282,7 +299,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           title={item.name}
                           onClick={() => setIsMobileMenuOpen(false)}
                           className={`
-                            flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
+                            flex items-center rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
+                            ${isSidebarCollapsed ? "lg:justify-center lg:px-0 lg:py-2.5 justify-between px-3 py-2" : "justify-between px-3 py-2"}
                             ${isActive 
                               ? "bg-sky-50 text-[#005FB8] font-semibold border border-sky-200/80 shadow-2xs" 
                               : "text-slate-600 hover:text-[#111214] hover:bg-slate-50 border border-transparent"}
@@ -290,9 +308,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
                             <Icon size={16} className={`shrink-0 ${isActive ? "text-[#0D80D8]" : "text-slate-400"}`} />
-                            <span className="truncate">{item.name}</span>
+                            <span className={`truncate ${isSidebarCollapsed ? "lg:hidden" : ""}`}>{item.name}</span>
                           </span>
-                          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8] shrink-0" />}
+                          {isActive && <span className={`w-1.5 h-1.5 rounded-full bg-[#0D80D8] shrink-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`} />}
                         </Link>
                       );
                     })}
@@ -305,20 +323,24 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
         {/* User Info & Sign out in Sidebar */}
         <div className="p-3 border-t border-slate-200 bg-white shrink-0">
-          <div className="flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div className={`flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 ${isSidebarCollapsed ? "lg:justify-center lg:px-1" : ""}`}>
             <img 
               src="/avatars/samarth.png" 
               alt="Samarth Choudhar" 
-              className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs" 
+              className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs shrink-0" 
             />
-            <div className="flex flex-col min-w-0">
+            <div className={`flex flex-col min-w-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
               <span className="text-[12px] font-bold text-[#0F172A] truncate">Samarth Choudhar</span>
               <span className="text-[10px] text-slate-500 font-mono truncate">samarth@bhartinexus.com</span>
             </div>
           </div>
-          <button onClick={handleSignOut} title="Sign out" className="flex w-full items-center gap-2.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
+          <button
+            onClick={handleSignOut}
+            title="Sign out"
+            className={`flex w-full items-center gap-2.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer ${isSidebarCollapsed ? "lg:justify-center lg:px-0" : ""}`}
+          >
             <LogOut size={14} className="shrink-0 text-slate-400" />
-            <span>Sign out</span>
+            <span className={isSidebarCollapsed ? "lg:hidden" : ""}>Sign out</span>
           </button>
         </div>
       </aside>
