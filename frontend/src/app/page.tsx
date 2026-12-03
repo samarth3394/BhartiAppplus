@@ -680,6 +680,7 @@ function AboutBentoSection() {
    4. PLATFORM MODULES SHOWCASE (REAL APP ROUTES)
    ═══════════════════════════════════════════════════════════════ */
 function PlatformModulesSection() {
+  const [showSection, setShowSection] = useState(false);
   const [openTitles, setOpenTitles] = useState<string[]>([]);
 
   const modules = [
@@ -769,33 +770,35 @@ function PlatformModulesSection() {
     );
   };
 
-  const allOpen = openTitles.length === modules.length;
-  const toggleAll = () => {
-    setOpenTitles(allOpen ? [] : modules.map((m) => m.title));
-  };
-
   return (
-    <section id="features" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-100">
+    <section id="features" className="py-14 sm:py-20 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-100">
       <div className="max-w-[1160px] mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-3">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-2.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
               <span>Unified Platform</span>
             </div>
-            <h2 className="font-['Sora',sans-serif] text-[26px] sm:text-[38px] font-semibold tracking-tight text-[#111214]">
+            <h2 className="font-['Sora',sans-serif] text-[25px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
               Everything your engineering team needs
             </h2>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={toggleAll}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:border-[#0D80D8] text-[#111214] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              aria-expanded={showSection}
+              aria-label={showSection ? "Hide features" : "Show features"}
+              onClick={() => setShowSection((v) => !v)}
+              className={`w-11 h-11 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-xs ${
+                showSection
+                  ? "bg-[#111214] text-[#D9FF5B] border-[#111214]"
+                  : "bg-[#D9FF5B] text-[#111214] border-[#D9FF5B] hover:bg-[#CEFF38]"
+              }`}
             >
-              {allOpen ? <Minus size={14} /> : <Plus size={14} />}
-              <span>{allOpen ? "Collapse All" : "Expand All"}</span>
+              {showSection ? <Minus size={20} /> : <Plus size={20} />}
             </button>
+
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111214] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0D80D8] transition-colors w-fit"
@@ -806,171 +809,174 @@ function PlatformModulesSection() {
           </div>
         </div>
 
-        {/* Mobile: Clean non-card interactive list with + icon */}
-        <div className="md:hidden divide-y divide-slate-200/80 border-y border-slate-200/80">
-          {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
-            const isOpen = openTitles.includes(title);
-            return (
-              <div key={title} className="py-3.5">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => toggleTitle(title)}
-                  className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                        isOpen ? "bg-[#D9FF5B] text-[#111214]" : "bg-[#0D80D8]/10 text-[#0D80D8]"
-                      }`}
+        {showSection && (
+          <div className="mt-10">
+            {/* Mobile: Clean non-card interactive list */}
+            <div className="md:hidden divide-y divide-slate-200/80 border-y border-slate-200/80">
+              {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+                const isOpen = openTitles.includes(title);
+                return (
+                  <div key={title} className="py-3.5">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleTitle(title)}
+                      className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
-                      <Icon size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">
-                        {title}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            isOpen ? "bg-[#D9FF5B] text-[#111214]" : "bg-[#0D80D8]/10 text-[#0D80D8]"
+                          }`}
+                        >
+                          <Icon size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">
+                            {title}
+                          </div>
+                          <div className="text-[11px] font-medium text-slate-500">{badge}</div>
+                        </div>
                       </div>
-                      <div className="text-[11px] font-medium text-slate-500">{badge}</div>
-                    </div>
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                          isOpen ? "bg-[#111214] text-[#D9FF5B]" : "bg-slate-200/70 text-[#111214]"
+                        }`}
+                      >
+                        {isOpen ? <Minus size={16} /> : <Plus size={16} />}
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="mt-3 pl-12 pr-1 space-y-3">
+                        <p className="text-[13px] text-slate-600 leading-relaxed">{desc}</p>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                          <Zap size={12} />
+                          <span>{metric}</span>
+                        </div>
+                        <ul className="space-y-1.5">
+                          {highlights.map((item) => (
+                            <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                              <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                                <Check size={10} />
+                              </span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <Link
+                          href={href}
+                          className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#111214] text-white text-[11px] font-bold uppercase tracking-wider"
+                        >
+                          <span>Open Module</span>
+                          <ArrowUpRight size={13} />
+                        </Link>
+                      </div>
+                    )}
                   </div>
-                  <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                      isOpen ? "bg-[#111214] text-[#D9FF5B]" : "bg-slate-200/70 text-[#111214]"
+                );
+              })}
+            </div>
+
+            {/* Laptop / Desktop: Interactive 3-Column Grid */}
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+              {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+                const isOpen = openTitles.includes(title);
+                return (
+                  <div
+                    key={title}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={isOpen}
+                    onClick={() => toggleTitle(title)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleTitle(title);
+                      }
+                    }}
+                    className={`group rounded-[22px] bg-white p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
+                      isOpen
+                        ? "border-[#0D80D8] ring-2 ring-[#0D80D8]/15 shadow-[0_20px_48px_rgba(13,128,216,0.14)]"
+                        : "border-slate-200/80 hover:border-[#0D80D8]/40 hover:shadow-[0_16px_40px_rgba(13,128,216,0.08)]"
                     }`}
                   >
-                    {isOpen ? <Minus size={16} /> : <Plus size={16} />}
-                  </span>
-                </button>
-
-                {isOpen && (
-                  <div className="mt-3 pl-12 pr-1 space-y-3">
-                    <p className="text-[13px] text-slate-600 leading-relaxed">{desc}</p>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
-                      <Zap size={12} />
-                      <span>{metric}</span>
+                    <div>
+                      <div className="flex items-center justify-between mb-5">
+                        <div
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+                            isOpen
+                              ? "bg-[#D9FF5B] text-[#111214]"
+                              : "bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214]"
+                          }`}
+                        >
+                          <Icon size={20} />
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
+                          {badge}
+                        </span>
+                      </div>
+                      <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">
+                        {title}
+                      </h3>
+                      <p className="text-[13.5px] text-slate-500 leading-relaxed">
+                        {desc}
+                      </p>
                     </div>
-                    <ul className="space-y-1.5">
-                      {highlights.map((item) => (
-                        <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
-                          <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
-                            <Check size={10} />
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <Link
-                      href={href}
-                      className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#111214] text-white text-[11px] font-bold uppercase tracking-wider"
-                    >
-                      <span>Open Module</span>
-                      <ArrowUpRight size={13} />
-                    </Link>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
 
-        {/* Laptop / Desktop: Interactive 3-Column Grid with + icon */}
-        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
-          {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
-            const isOpen = openTitles.includes(title);
-            return (
-              <div
-                key={title}
-                role="button"
-                tabIndex={0}
-                aria-expanded={isOpen}
-                onClick={() => toggleTitle(title)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    toggleTitle(title);
-                  }
-                }}
-                className={`group rounded-[22px] bg-white p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
-                  isOpen
-                    ? "border-[#0D80D8] ring-2 ring-[#0D80D8]/15 shadow-[0_20px_48px_rgba(13,128,216,0.14)]"
-                    : "border-slate-200/80 hover:border-[#0D80D8]/40 hover:shadow-[0_16px_40px_rgba(13,128,216,0.08)]"
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
-                        isOpen
-                          ? "bg-[#D9FF5B] text-[#111214]"
-                          : "bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214]"
-                      }`}
-                    >
-                      <Icon size={20} />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
-                      {badge}
-                    </span>
-                  </div>
-                  <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">
-                    {title}
-                  </h3>
-                  <p className="text-[13.5px] text-slate-500 leading-relaxed">
-                    {desc}
-                  </p>
-                </div>
-
-                {/* Inline Expanded Feature Details */}
-                {isOpen && (
-                  <div
-                    className="mt-5 pt-4 border-t border-slate-100 space-y-3"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
-                      <Zap size={12} />
-                      <span>{metric}</span>
-                    </div>
-                    <ul className="space-y-2">
-                      {highlights.map((item) => (
-                        <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
-                          <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
-                            <Check size={10} />
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="pt-2 flex items-center gap-2">
-                      <Link
-                        href={href}
-                        className="flex-1 py-2.5 px-4 rounded-full bg-[#111214] hover:bg-[#0D80D8] text-white text-[11.5px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                    {isOpen && (
+                      <div
+                        className="mt-5 pt-4 border-t border-slate-100 space-y-3"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <span>Open Module</span>
-                        <ArrowUpRight size={14} />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => toggleTitle(title)}
-                        className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-50 text-[#111214] flex items-center justify-center transition-colors cursor-pointer"
-                        aria-label="Collapse details"
-                      >
-                        <Minus size={15} />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                          <Zap size={12} />
+                          <span>{metric}</span>
+                        </div>
+                        <ul className="space-y-2">
+                          {highlights.map((item) => (
+                            <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                              <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                                <Check size={10} />
+                              </span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="pt-2 flex items-center gap-2">
+                          <Link
+                            href={href}
+                            className="flex-1 py-2.5 px-4 rounded-full bg-[#111214] hover:bg-[#0D80D8] text-white text-[11.5px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <span>Open Module</span>
+                            <ArrowUpRight size={14} />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => toggleTitle(title)}
+                            className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-50 text-[#111214] flex items-center justify-center transition-colors cursor-pointer"
+                            aria-label="Collapse details"
+                          >
+                            <Minus size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
-                {!isOpen && (
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
-                    <span>View details</span>
-                    <span className="w-6 h-6 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214] flex items-center justify-center transition-colors">
-                      <Plus size={14} />
-                    </span>
+                    {!isOpen && (
+                      <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
+                        <span>View details</span>
+                        <span className="w-6 h-6 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214] flex items-center justify-center transition-colors">
+                          <Plus size={14} />
+                        </span>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
