@@ -798,14 +798,6 @@ function PlatformModulesSection() {
             >
               {showSection ? <Minus size={20} /> : <Plus size={20} />}
             </button>
-
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111214] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0D80D8] transition-colors w-fit"
-            >
-              <span>Open Dashboard</span>
-              <ArrowUpRight size={14} />
-            </Link>
           </div>
         </div>
 
