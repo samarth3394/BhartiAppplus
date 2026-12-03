@@ -856,13 +856,6 @@ function PlatformModulesSection() {
                             </li>
                           ))}
                         </ul>
-                        <Link
-                          href={href}
-                          className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#111214] text-white text-[11px] font-bold uppercase tracking-wider"
-                        >
-                          <span>Open Module</span>
-                          <ArrowUpRight size={13} />
-                        </Link>
                       </div>
                     )}
                   </div>
@@ -935,14 +928,7 @@ function PlatformModulesSection() {
                             </li>
                           ))}
                         </ul>
-                        <div className="pt-2 flex items-center gap-2">
-                          <Link
-                            href={href}
-                            className="flex-1 py-2.5 px-4 rounded-full bg-[#111214] hover:bg-[#0D80D8] text-white text-[11.5px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                          >
-                            <span>Open Module</span>
-                            <ArrowUpRight size={14} />
-                          </Link>
+                        <div className="pt-2 flex items-center justify-end">
                           <button
                             type="button"
                             onClick={() => toggleTitle(title)}
