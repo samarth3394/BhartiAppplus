@@ -88,7 +88,7 @@ export default function Dashboard() {
     typeof rawHealth === "number"
       ? rawHealth
       : typeof rawHealth === "object" && rawHealth !== null
-      ? Number((rawHealth as { score?: number; value?: number }).score ?? (rawHealth as { value?: number }).value ?? 98)
+      ? Number((rawHealth as { total?: number; score?: number; value?: number }).total ?? (rawHealth as { score?: number; value?: number }).score ?? (rawHealth as { value?: number }).value ?? 98)
       : Number(rawHealth) || 98;
   const activeBugs = stats?.bugs?.active ?? 0;
   const criticalBugs = stats?.bugs?.severity?.critical ?? 0;
