@@ -246,10 +246,10 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-64 bg-white text-[#111214] border-r border-slate-200/80 flex flex-col transition-transform duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
-        ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static
+        fixed inset-y-0 left-0 z-40 w-64 h-screen bg-white text-[#111214] border-r border-slate-200/80 flex flex-col transition-transform duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
+        ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:sticky lg:top-0 shrink-0
       `}>
-        <div className="px-5 py-3.5 flex items-center justify-between h-14 border-b border-slate-200/80 bg-white">
+        <div className="px-5 py-3.5 flex items-center justify-between h-14 border-b border-slate-200/80 bg-white shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
             <Logo className="text-[#111214] group-hover:text-[#0D80D8] transition-colors" slashColor="text-[#0D80D8]" />
           </Link>
@@ -258,7 +258,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           </span>
         </div>
         
-        <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto no-scrollbar">
+        <nav className="flex-1 min-h-0 px-3 py-4 space-y-4 overflow-y-auto">
           {navGroups.map((group, idx) => {
             const isExpanded = expandedGroups[group.title];
             return (
@@ -282,20 +282,14 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           title={item.name}
                           onClick={() => setIsMobileMenuOpen(false)}
                           className={`
-                            flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
+                            flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
                             ${isActive 
                               ? "bg-sky-50 text-[#005FB8] font-semibold border border-sky-200/80 shadow-2xs" 
                               : "text-slate-600 hover:text-[#111214] hover:bg-slate-50 border border-transparent"}
                           `}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                isActive ? "bg-[#0D80D8] text-white" : "bg-slate-100 text-slate-500"
-                              }`}
-                            >
-                              <Icon size={14} />
-                            </span>
+                            <Icon size={16} className={`shrink-0 ${isActive ? "text-[#0D80D8]" : "text-slate-400"}`} />
                             <span className="truncate">{item.name}</span>
                           </span>
                           {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8] shrink-0" />}
@@ -310,7 +304,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         </nav>
 
         {/* User Info & Sign out in Sidebar */}
-        <div className="p-3 border-t border-slate-200 bg-white">
+        <div className="p-3 border-t border-slate-200 bg-white shrink-0">
           <div className="flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70">
             <img 
               src="/avatars/samarth.png" 
