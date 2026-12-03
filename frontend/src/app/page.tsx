@@ -679,212 +679,99 @@ function AboutBentoSection() {
 /* ═══════════════════════════════════════════════════════════════
    4. PLATFORM MODULES SHOWCASE (REAL APP ROUTES)
    ═══════════════════════════════════════════════════════════════ */
-function ModuleStagePreview({ id }: { id: string }) {
-  switch (id) {
-    case "ai":
-      return (
-        <div className="rounded-2xl bg-[#1A1C20] border border-white/10 p-4 space-y-3 font-mono text-[11.5px]">
-          <div className="flex items-center justify-between text-white/50 text-[10.5px]">
-            <span>INCIDENT #412 · POST /api/checkout</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#D9FF5B]/15 text-[#D9FF5B] font-semibold">Resolved in 42s</span>
-          </div>
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300">
-            TimeoutError: PoolExhausted at db/session.py:84 (p95 spiked to 4.2s)
-          </div>
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-            AI Root Cause: Unclosed async connection in webhook retry loop. Suggested pool_size=20 + context manager.
-          </div>
-        </div>
-      );
-    case "uptime":
-      return (
-        <div className="rounded-2xl bg-[#1A1C20] border border-white/10 p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-white/70 font-medium">api.brexal.io · 24h Window</span>
-            <span className="font-mono font-bold text-[#D9FF5B]">99.98% UP · 18ms</span>
-          </div>
-          <div className="flex items-end gap-1 h-14">
-            {[95, 98, 100, 99, 97, 100, 100, 96, 100, 99, 100, 98, 100, 100, 99, 100, 97, 100, 100, 99].map((v, i) => (
-              <span
-                key={i}
-                className="flex-1 rounded-sm bg-[#38BDF8]"
-                style={{ height: `${v}%`, opacity: v === 100 ? 0.95 : 0.65 }}
-              />
-            ))}
-          </div>
-          <div className="flex justify-between text-[10.5px] font-mono text-white/45">
-            <span>24h ago</span>
-            <span>US-East · EU-West · AP-South</span>
-            <span>Now</span>
-          </div>
-        </div>
-      );
-    case "bugs":
-      return (
-        <div className="grid grid-cols-3 gap-2.5 text-[11px]">
-          {[
-            { col: "Triage", count: "2", items: ["Null auth header", "CORS preflight 403"] },
-            { col: "In Progress", count: "1", items: ["OTLP batch retry"] },
-            { col: "Resolved", count: "14", items: ["Redis leak #409"] },
-          ].map((c) => (
-            <div key={c.col} className="rounded-xl bg-[#1A1C20] border border-white/10 p-3 space-y-2">
-              <div className="flex items-center justify-between text-white/60 font-semibold">
-                <span>{c.col}</span>
-                <span className="font-mono text-[#D9FF5B]">{c.count}</span>
-              </div>
-              {c.items.map((it) => (
-                <div key={it} className="p-2 rounded-lg bg-white/5 text-white/90 text-[10.5px] leading-snug">
-                  {it}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      );
-    case "logs":
-      return (
-        <div className="rounded-2xl bg-[#0B0C0E] border border-white/10 p-4 font-mono text-[11px] space-y-1.5">
-          <div className="text-white/40">23:14:02.114 <span className="text-[#38BDF8]">INFO</span> GET /api/dashboard 200 · 14ms</div>
-          <div className="text-white/40">23:14:03.408 <span className="text-[#D9FF5B]">WARN</span> worker.queue depth=42 (scaling +1)</div>
-          <div className="text-white/40">23:14:04.019 <span className="text-emerald-400">OK</span> healthcheck.ap-south latency=18ms</div>
-          <div className="text-white/40">23:14:05.882 <span className="text-[#38BDF8]">INFO</span> otlp.ingest spans=128 flushed</div>
-        </div>
-      );
-    case "infra":
-      return (
-        <div className="space-y-2 text-xs">
-          {[
-            { node: "fastapi-core-prod", cpu: "24%", mem: "42%", status: "Healthy" },
-            { node: "nextjs-edge-web", cpu: "18%", mem: "36%", status: "Healthy" },
-            { node: "postgres-primary", cpu: "31%", mem: "58%", status: "Optimal" },
-          ].map((n) => (
-            <div key={n.node} className="rounded-xl bg-[#1A1C20] border border-white/10 px-3.5 py-2.5 flex items-center justify-between">
-              <span className="font-mono text-white/90">{n.node}</span>
-              <div className="flex items-center gap-3 font-mono text-[11px] text-white/60">
-                <span>CPU {n.cpu}</span>
-                <span>RAM {n.mem}</span>
-                <span className="text-[#D9FF5B]">{n.status}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      );
-    default:
-      return (
-        <div className="space-y-2.5 text-xs">
-          {[
-            { q: "Q4", title: "Automated AI Patch PRs", state: "Shipped" },
-            { q: "Q1", title: "Multi-Region SLA Failover", state: "In Review" },
-            { q: "Q2", title: "Zero-Config OTLP Collector", state: "Planned" },
-          ].map((r) => (
-            <div key={r.title} className="rounded-xl bg-[#1A1C20] border border-white/10 px-3.5 py-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-[#38BDF8] font-bold">{r.q}</span>
-                <span className="text-white/90 font-medium">{r.title}</span>
-              </div>
-              <span className="text-[10.5px] font-mono text-[#D9FF5B]">{r.state}</span>
-            </div>
-          ))}
-        </div>
-      );
-  }
-}
-
 function PlatformModulesSection() {
   const [showSection, setShowSection] = useState(false);
-  const [selectedId, setSelectedId] = useState("ai");
+  const [openTitles, setOpenTitles] = useState<string[]>([]);
 
   const modules = [
     {
-      id: "ai",
-      index: "01",
       title: "AI Incident Copilot",
       desc: "Correlates stack traces, recent commits, and server spikes to pinpoint root causes in under 90 seconds.",
       href: "/ai-dashboard",
-      routeLabel: "app.brexal.io/ai-dashboard",
+      icon: Sparkles,
+      badge: "AI Core",
       metric: "< 90s Root-Cause",
       highlights: [
-        "Stack-trace & log correlation",
-        "AI-suggested code fixes",
-        "Instant severity scoring",
+        "Automatic stack-trace & log correlation",
+        "AI-suggested code & config fixes",
+        "Severity scoring & instant team alerts",
       ],
     },
     {
-      id: "uptime",
-      index: "02",
       title: "Uptime & SLA Monitor",
       desc: "Continuous multi-region HTTP, API, and latency checks with instant incident alerting and public status pages.",
       href: "/uptime",
-      routeLabel: "app.brexal.io/uptime",
-      metric: "99.98% SLA",
+      icon: Activity,
+      badge: "99.98% SLA",
+      metric: "15s Check Intervals",
       highlights: [
-        "15s endpoint health checks",
-        "p95 latency tracking",
-        "Public status pages",
+        "HTTP, HTTPS & API endpoint health checks",
+        "Response-time & p95 latency tracking",
+        "Shareable public status pages (/status)",
       ],
     },
     {
-      id: "bugs",
-      index: "03",
       title: "Bug Tracking & Kanban",
       desc: "Capture runtime exceptions automatically and move issues seamlessly through sprint Kanban boards.",
       href: "/bugs",
-      routeLabel: "app.brexal.io/bugs",
+      icon: Bug,
+      badge: "Triage",
       metric: "Zero-Friction Triage",
       highlights: [
-        "Auto-grouped exceptions",
-        "Sprint Kanban workflows",
-        "Priority & SLA tracking",
+        "Auto-grouped runtime errors & deduping",
+        "Drag-and-drop Sprint Kanban board",
+        "Priority, assignee & SLA tracking",
       ],
     },
     {
-      id: "logs",
-      index: "04",
       title: "Live Logs & Telemetry",
       desc: "Stream, filter, and search structured application logs alongside CPU, memory, and disk metrics.",
       href: "/logs",
-      routeLabel: "app.brexal.io/logs",
+      icon: Terminal,
+      badge: "Real-Time",
       metric: "520k+ Events / mo",
       highlights: [
-        "Real-time log tailing",
-        "CPU, RAM & disk metrics",
-        "API ingestion keys",
+        "Live log tailing with instant keyword filters",
+        "Correlated CPU, RAM & disk telemetry",
+        "API ingestion keys for any backend",
       ],
     },
     {
-      id: "infra",
-      index: "05",
       title: "Infrastructure Mesh",
       desc: "Monitor FastAPI services, Next.js frontends, databases, and background workers from one topology view.",
       href: "/infrastructure",
-      routeLabel: "app.brexal.io/infrastructure",
+      icon: Server,
+      badge: "Infra",
       metric: "Full-Stack Visibility",
       highlights: [
-        "Service-level telemetry",
-        "Database & worker health",
-        "Deployment diagnostics",
+        "Service-level CPU, memory & uptime cards",
+        "Database & background worker health",
+        "Environment & deployment diagnostics",
       ],
     },
     {
-      id: "roadmap",
-      index: "06",
       title: "Maintenance & Roadmap",
       desc: "Schedule maintenance windows, track release milestones, and collaborate across engineering teams.",
       href: "/roadmap",
-      routeLabel: "app.brexal.io/roadmap",
+      icon: Map,
+      badge: "Planning",
       metric: "Team-Wide Sync",
       highlights: [
-        "Maintenance windows",
-        "Interactive release roadmap",
-        "Team roles & shared inbox",
+        "Planned maintenance windows & notifications",
+        "Interactive product & release roadmap",
+        "Team roles, invites & shared inbox",
       ],
     },
   ];
 
-  const activeModule = modules.find((m) => m.id === selectedId) || modules[0];
+  const toggleTitle = (title: string) => {
+    setOpenTitles((prev) =>
+      prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title]
+    );
+  };
 
   return (
-    <section id="features" className="py-14 sm:py-20 px-4 sm:px-8 bg-white border-t border-slate-100">
+    <section id="features" className="py-14 sm:py-20 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-100">
       <div className="max-w-[1160px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
@@ -897,70 +784,84 @@ function PlatformModulesSection() {
             </h2>
           </div>
 
-          <button
-            type="button"
-            aria-expanded={showSection}
-            aria-label={showSection ? "Hide features" : "Show features"}
-            onClick={() => setShowSection((v) => !v)}
-            className={`w-11 h-11 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-xs shrink-0 ${
-              showSection
-                ? "bg-[#111214] text-[#D9FF5B] border-[#111214]"
-                : "bg-[#D9FF5B] text-[#111214] border-[#D9FF5B] hover:bg-[#CEFF38]"
-            }`}
-          >
-            {showSection ? <Minus size={20} /> : <Plus size={20} />}
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              aria-expanded={showSection}
+              aria-label={showSection ? "Hide features" : "Show features"}
+              onClick={() => setShowSection((v) => !v)}
+              className={`w-11 h-11 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-xs ${
+                showSection
+                  ? "bg-[#111214] text-[#D9FF5B] border-[#111214]"
+                  : "bg-[#D9FF5B] text-[#111214] border-[#D9FF5B] hover:bg-[#CEFF38]"
+              }`}
+            >
+              {showSection ? <Minus size={20} /> : <Plus size={20} />}
+            </button>
+          </div>
         </div>
 
         {showSection && (
-          <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* Left: Editorial Numbered Index */}
-            <div className="lg:col-span-5 border-t border-slate-200">
-              {modules.map((mod) => {
-                const isSelected = mod.id === selectedId;
+          <div className="mt-10">
+            {/* Mobile: Clean non-card interactive list */}
+            <div className="md:hidden divide-y divide-slate-200/80 border-y border-slate-200/80">
+              {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+                const isOpen = openTitles.includes(title);
                 return (
-                  <div key={mod.id} className="border-b border-slate-200">
+                  <div key={title} className="py-3.5">
                     <button
                       type="button"
-                      onClick={() => setSelectedId(mod.id)}
-                      className="w-full py-4 flex items-center justify-between gap-4 text-left group cursor-pointer"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleTitle(title)}
+                      className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
-                      <div className="flex items-baseline gap-4 min-w-0">
-                        <span
-                          className={`font-mono text-xs font-bold transition-colors ${
-                            isSelected ? "text-[#0D80D8]" : "text-slate-400 group-hover:text-slate-600"
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            isOpen ? "bg-[#D9FF5B] text-[#111214]" : "bg-[#0D80D8]/10 text-[#0D80D8]"
                           }`}
                         >
-                          {mod.index}
-                        </span>
-                        <span
-                          className={`font-['Sora',sans-serif] text-[16px] sm:text-[17px] font-semibold truncate transition-colors ${
-                            isSelected ? "text-[#111214]" : "text-slate-500 group-hover:text-[#111214]"
-                          }`}
-                        >
-                          {mod.title}
-                        </span>
+                          <Icon size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">
+                            {title}
+                          </div>
+                          <div className="text-[11px] font-medium text-slate-500">{badge}</div>
+                        </div>
                       </div>
                       <span
-                        className={`w-2 h-2 rounded-full shrink-0 transition-all ${
-                          isSelected ? "bg-[#0D80D8] scale-125" : "bg-transparent group-hover:bg-slate-300"
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                          isOpen ? "bg-[#111214] text-[#D9FF5B]" : "bg-slate-200/70 text-[#111214]"
                         }`}
-                      />
+                      >
+                        {isOpen ? <Minus size={16} /> : <Plus size={16} />}
+                      </span>
                     </button>
 
-                    {/* Mobile Inline Stage */}
-                    {isSelected && (
-                      <div className="lg:hidden pb-5 space-y-4">
-                        <p className="text-[13.5px] text-slate-600 leading-relaxed">{mod.desc}</p>
-                        <div className="rounded-2xl bg-[#111214] p-4 text-white">
-                          <ModuleStagePreview id={mod.id} />
+                    {isOpen && (
+                      <div className="mt-3 pl-12 pr-1 space-y-3">
+                        <p className="text-[13px] text-slate-600 leading-relaxed">{desc}</p>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                          <Zap size={12} />
+                          <span>{metric}</span>
                         </div>
+                        <ul className="space-y-1.5">
+                          {highlights.map((item) => (
+                            <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                              <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                                <Check size={10} />
+                              </span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
                         <Link
-                          href={mod.href}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D9FF5B] text-[#111214] text-xs font-bold uppercase tracking-wider"
+                          href={href}
+                          className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#111214] text-white text-[11px] font-bold uppercase tracking-wider"
                         >
                           <span>Open Module</span>
-                          <ArrowUpRight size={14} />
+                          <ArrowUpRight size={13} />
                         </Link>
                       </div>
                     )}
@@ -969,40 +870,102 @@ function PlatformModulesSection() {
               })}
             </div>
 
-            {/* Right: Desktop Interactive Live Product Stage */}
-            <div className="hidden lg:block lg:col-span-7 rounded-[28px] bg-[#111214] text-white p-7 shadow-[0_28px_70px_rgba(17,18,20,0.16)]">
-              <div className="flex items-center justify-between gap-4 pb-5 mb-5 border-b border-white/10">
-                <div>
-                  <div className="font-mono text-[11px] text-[#38BDF8] mb-1">
-                    {activeModule.routeLabel}
+            {/* Laptop / Desktop: Interactive 3-Column Grid */}
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+              {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+                const isOpen = openTitles.includes(title);
+                return (
+                  <div
+                    key={title}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={isOpen}
+                    onClick={() => toggleTitle(title)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleTitle(title);
+                      }
+                    }}
+                    className={`group rounded-[22px] bg-white p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
+                      isOpen
+                        ? "border-[#0D80D8] ring-2 ring-[#0D80D8]/15 shadow-[0_20px_48px_rgba(13,128,216,0.14)]"
+                        : "border-slate-200/80 hover:border-[#0D80D8]/40 hover:shadow-[0_16px_40px_rgba(13,128,216,0.08)]"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-5">
+                        <div
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+                            isOpen
+                              ? "bg-[#D9FF5B] text-[#111214]"
+                              : "bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214]"
+                          }`}
+                        >
+                          <Icon size={20} />
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
+                          {badge}
+                        </span>
+                      </div>
+                      <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">
+                        {title}
+                      </h3>
+                      <p className="text-[13.5px] text-slate-500 leading-relaxed">
+                        {desc}
+                      </p>
+                    </div>
+
+                    {isOpen && (
+                      <div
+                        className="mt-5 pt-4 border-t border-slate-100 space-y-3"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                          <Zap size={12} />
+                          <span>{metric}</span>
+                        </div>
+                        <ul className="space-y-2">
+                          {highlights.map((item) => (
+                            <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                              <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                                <Check size={10} />
+                              </span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="pt-2 flex items-center gap-2">
+                          <Link
+                            href={href}
+                            className="flex-1 py-2.5 px-4 rounded-full bg-[#111214] hover:bg-[#0D80D8] text-white text-[11.5px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <span>Open Module</span>
+                            <ArrowUpRight size={14} />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => toggleTitle(title)}
+                            className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-50 text-[#111214] flex items-center justify-center transition-colors cursor-pointer"
+                            aria-label="Collapse details"
+                          >
+                            <Minus size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {!isOpen && (
+                      <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
+                        <span>View details</span>
+                        <span className="w-6 h-6 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214] flex items-center justify-center transition-colors">
+                          <Plus size={14} />
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <h3 className="font-['Sora',sans-serif] text-2xl font-semibold">
-                    {activeModule.title}
-                  </h3>
-                </div>
-                <Link
-                  href={activeModule.href}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-[11px] font-bold uppercase tracking-wider transition-colors shrink-0"
-                >
-                  <span>Open Module</span>
-                  <ArrowUpRight size={14} />
-                </Link>
-              </div>
-
-              <p className="text-[14px] text-white/75 leading-relaxed mb-5">
-                {activeModule.desc}
-              </p>
-
-              <ModuleStagePreview id={activeModule.id} />
-
-              <div className="grid grid-cols-3 gap-4 mt-6 pt-5 border-t border-white/10">
-                {activeModule.highlights.map((item) => (
-                  <div key={item} className="text-[12px] text-white/80 flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#D9FF5B] mt-1.5 shrink-0" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           </div>
         )}
