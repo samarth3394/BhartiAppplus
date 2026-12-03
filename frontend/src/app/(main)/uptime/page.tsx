@@ -182,7 +182,7 @@ export default function UptimePage() {
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-[0_4px_20px_rgba(10,37,64,0.03)] flex flex-col justify-between">
           <div>
             <h3 className="text-[16px] font-bold text-[#0A2540] mb-1.5 flex items-center gap-2">
-              <Settings2 size={17} className="text-[#635BFF]" /> Synthetic Monitor Settings
+              <Settings2 size={17} className="text-[#0D80D8]" /> Synthetic Monitor Settings
             </h3>
             <p className="text-[12.5px] text-[#425466] mb-5 leading-relaxed">
               Configure heartbeat target endpoint and automatic incident escalation triggers.
@@ -198,7 +198,7 @@ export default function UptimePage() {
                   required
                   value={monitorUrl}
                   onChange={(e) => setMonitorUrl(e.target.value)}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 font-semibold transition"
                 />
               </div>
 
@@ -206,7 +206,7 @@ export default function UptimePage() {
                 <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
                   Alert Trigger Threshold
                 </label>
-                <select className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 font-semibold transition">
+                <select className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 font-semibold transition">
                   <option>Alert after 2 consecutive failures</option>
                   <option>Alert immediately on 1 failure</option>
                   <option>Alert after 5 failures (conservative)</option>
@@ -219,7 +219,7 @@ export default function UptimePage() {
                   type="checkbox"
                   checked={monitoringEnabled}
                   onChange={(e) => setMonitoringEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#635BFF] cursor-pointer"
+                  className="w-4 h-4 accent-[#0D80D8] cursor-pointer"
                 />
               </div>
 

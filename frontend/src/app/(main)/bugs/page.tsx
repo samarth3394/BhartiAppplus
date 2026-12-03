@@ -391,7 +391,7 @@ export default function BugsPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
               Issues &amp; Incident Tracker
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] border border-[#635BFF]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20">
               AI Self-Healing
             </span>
           </div>
@@ -401,7 +401,7 @@ export default function BugsPage() {
         </div>
         <button
           onClick={() => setShowBugModal(true)}
-          className="inline-flex items-center justify-center gap-2 bg-[#635BFF] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
         >
           <Plus size={15} />
           Report Issue
@@ -417,7 +417,7 @@ export default function BugsPage() {
             placeholder="Search issues, endpoints, or stacktraces..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 pl-10 pr-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:ring-2 focus:ring-[#635BFF]/15 placeholder:text-slate-400 font-medium transition shadow-xs"
+            className="w-full bg-white border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 pl-10 pr-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:ring-2 focus:ring-[#0D80D8]/15 placeholder:text-slate-400 font-medium transition shadow-xs"
           />
         </div>
 
@@ -425,7 +425,7 @@ export default function BugsPage() {
           <select
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] font-semibold shadow-xs"
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] font-semibold shadow-xs"
           >
             <option value="all">All Severities</option>
             <option value="critical">Critical (P0)</option>
@@ -738,7 +738,7 @@ export default function BugsPage() {
                   placeholder="e.g. Memory leak in background worker..."
                   value={newBug.title}
                   onChange={(e) => setNewBug({ ...newBug, title: e.target.value })}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 text-[14px] placeholder:text-slate-400 font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 text-[14px] placeholder:text-slate-400 font-semibold transition"
                   autoFocus
                 />
               </div>
@@ -751,7 +751,7 @@ export default function BugsPage() {
                   placeholder="Steps to reproduce, File path/line number, error logs..."
                   value={newBug.description}
                   onChange={(e) => setNewBug({ ...newBug, description: e.target.value })}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 text-[13px] placeholder:text-slate-400 resize-none transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 text-[13px] placeholder:text-slate-400 resize-none transition"
                 />
               </div>
               <div className="space-y-1.5">
@@ -761,7 +761,7 @@ export default function BugsPage() {
                 <select
                   value={newBug.severity}
                   onChange={(e) => setNewBug({ ...newBug, severity: e.target.value })}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] text-[13px] font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] text-[13px] font-semibold transition"
                 >
                   <option value="critical">Critical (P0 / Service Outage)</option>
                   <option value="high">High (P1 / Major Degradation)</option>
@@ -779,7 +779,7 @@ export default function BugsPage() {
               </button>
               <button
                 onClick={handleCreateBug}
-                className="px-5 py-2 bg-[#635BFF] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
+                className="px-5 py-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
               >
                 Submit Incident
               </button>

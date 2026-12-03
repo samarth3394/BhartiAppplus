@@ -137,7 +137,7 @@ export default function MaintenancePage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
               Preventative Maintenance
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] border border-[#635BFF]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20">
               SRE Automation
             </span>
           </div>
@@ -147,7 +147,7 @@ export default function MaintenancePage() {
         </div>
         <button
           onClick={() => setShowTaskModal(true)}
-          className="inline-flex items-center justify-center gap-2 bg-[#635BFF] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
         >
           <Plus size={15} />
           Schedule Task
@@ -157,7 +157,7 @@ export default function MaintenancePage() {
       {/* Due Today */}
       <div className="space-y-3.5">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[#425466] flex items-center gap-2">
-          <Clock size={15} className="text-[#635BFF]" /> Due Today ({tasks.today.length})
+          <Clock size={15} className="text-[#0D80D8]" /> Due Today ({tasks.today.length})
         </h2>
         {tasks.today.length === 0 ? (
           <div className="p-8 bg-white border border-slate-200/80 rounded-2xl text-center text-[#425466] text-xs shadow-xs">
@@ -198,7 +198,7 @@ export default function MaintenancePage() {
                   placeholder="e.g. Rotate DB Read Replica Credentials"
                   value={newTask.title}
                   onChange={e => setNewTask({...newTask, title: e.target.value})}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13.5px] outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13.5px] outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 font-semibold transition"
                   autoFocus
                 />
               </div>
@@ -209,7 +209,7 @@ export default function MaintenancePage() {
                   placeholder="Task scope, downtime impact, and procedures..."
                   value={newTask.description}
                   onChange={e => setNewTask({...newTask, description: e.target.value})}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 resize-none transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 resize-none transition"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -218,7 +218,7 @@ export default function MaintenancePage() {
                   <select
                     value={newTask.frequency}
                     onChange={e => setNewTask({...newTask, frequency: e.target.value})}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3 text-[13px] outline-none focus:border-[#635BFF] font-semibold"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3 text-[13px] outline-none focus:border-[#0D80D8] font-semibold"
                   >
                     <option value="daily">Daily</option>
                     <option value="weekly">Weekly</option>
@@ -233,7 +233,7 @@ export default function MaintenancePage() {
                     placeholder="e.g. Next Friday 02:00 UTC"
                     value={newTask.due_date}
                     onChange={e => setNewTask({...newTask, due_date: e.target.value})}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3 text-[13px] outline-none focus:border-[#635BFF] font-semibold"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3 text-[13px] outline-none focus:border-[#0D80D8] font-semibold"
                   />
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function MaintenancePage() {
               </button>
               <button 
                 onClick={handleCreateTask} 
-                className="px-5 py-2 bg-[#635BFF] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
+                className="px-5 py-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
               >
                 Schedule Procedure
               </button>

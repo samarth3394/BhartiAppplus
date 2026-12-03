@@ -129,7 +129,7 @@ export default function AIDashboard() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
               AI Copilot &amp; Revenue Intelligence
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] border border-[#635BFF]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20">
               Gemini + Pandas
             </span>
           </div>
@@ -140,7 +140,7 @@ export default function AIDashboard() {
         <button
           onClick={handleRunDiagnostic}
           disabled={runningDiagnostic}
-          className="inline-flex items-center justify-center gap-2 bg-[#635BFF] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] disabled:opacity-50 shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] disabled:opacity-50 shrink-0 cursor-pointer"
         >
           <Sparkles size={15} className={runningDiagnostic ? "animate-spin" : ""} />
           {runningDiagnostic ? "Analyzing Telemetry..." : "Run AI Diagnostic"}
@@ -159,7 +159,7 @@ export default function AIDashboard() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-2">
-              <Brain size={16} className="text-[#635BFF]" /> Prediction Confidence
+              <Brain size={16} className="text-[#0D80D8]" /> Prediction Confidence
             </span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">
               7-Day Trend
@@ -214,7 +214,7 @@ export default function AIDashboard() {
         <div className="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-[0_4px_20px_rgba(10,37,64,0.03)] space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2">
             <h2 className="text-[16px] font-bold text-[#0A2540] flex items-center gap-2">
-              <Sparkles size={17} className="text-[#635BFF]" /> Live AI Health Assessment &amp; Synthesis
+              <Sparkles size={17} className="text-[#0D80D8]" /> Live AI Health Assessment &amp; Synthesis
             </h2>
             <span className="text-[11px] font-mono font-bold bg-slate-100/80 text-slate-700 px-3 py-1 rounded-full border border-slate-200/60 self-start sm:self-auto">
               Gemini Flash + Pandas Engine
@@ -263,7 +263,7 @@ export default function AIDashboard() {
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-[0_4px_20px_rgba(10,37,64,0.03)] flex flex-col justify-between">
           <div>
             <h3 className="text-[16px] font-bold text-[#0A2540] mb-1.5 flex items-center gap-2">
-              <Settings2 size={17} className="text-[#635BFF]" /> Business Impact Parameters
+              <Settings2 size={17} className="text-[#0D80D8]" /> Business Impact Parameters
             </h3>
             <p className="text-[12.5px] text-[#425466] mb-5 leading-relaxed">
               Calibrate financial risk calculations when estimating downtime costs, bug exposure, and SLA error budget burn rate.
@@ -277,7 +277,7 @@ export default function AIDashboard() {
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:bg-white font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:bg-white font-semibold transition"
                 >
                   <option value="USD">USD ($)</option>
                   <option value="INR">INR (₹)</option>
@@ -293,7 +293,7 @@ export default function AIDashboard() {
                   min={0}
                   value={hourlyRevenue}
                   onChange={(e) => setHourlyRevenue(Number(e.target.value))}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:bg-white font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:bg-white font-semibold transition"
                 />
               </div>
 
@@ -304,7 +304,7 @@ export default function AIDashboard() {
                 <select
                   value={slaTargetPct}
                   onChange={(e) => setSlaTargetPct(Number(e.target.value))}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#635BFF] focus:bg-white font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#0D80D8] focus:bg-white font-semibold transition"
                 >
                   <option value={99.99}>99.99% (4.3m budget/mo)</option>
                   <option value={99.95}>99.95% (21.6m budget/mo)</option>

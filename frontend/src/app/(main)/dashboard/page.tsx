@@ -83,7 +83,13 @@ export default function Dashboard() {
 
   const appName = stats?.app?.name || "Bharti Nexus";
   const appUrl = stats?.app?.url || "https://api.bhartinexus.com";
-  const healthScore = stats?.health_score ?? 98;
+  const rawHealth = stats?.health_score as unknown;
+  const healthScore =
+    typeof rawHealth === "number"
+      ? rawHealth
+      : typeof rawHealth === "object" && rawHealth !== null
+      ? Number((rawHealth as { score?: number; value?: number }).score ?? (rawHealth as { value?: number }).value ?? 98)
+      : Number(rawHealth) || 98;
   const activeBugs = stats?.bugs?.active ?? 0;
   const criticalBugs = stats?.bugs?.severity?.critical ?? 0;
   const highBugs = stats?.bugs?.severity?.high ?? 0;
@@ -219,7 +225,7 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => router.push("/ai-dashboard")}
-            className="px-4 py-2 rounded-lg bg-[#635BFF] text-white text-[13px] font-semibold hover:bg-[#5349e0] transition-all shadow-[0_2px_8px_rgba(99,91,255,0.25)] hover:shadow-[0_4px_14px_rgba(99,91,255,0.35)] flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-[#D9FF5B] text-[#111214] text-[13px] font-bold hover:bg-[#CEFF38] transition-all shadow-[0_4px_14px_rgba(217,255,91,0.3)] flex items-center gap-1.5 cursor-pointer"
           >
             <Sparkles size={14} />
             Revenue &amp; AI Settings
@@ -404,8 +410,8 @@ export default function Dashboard() {
               <svg viewBox="0 0 600 160" className="w-full h-full overflow-visible">
                 <defs>
                   <linearGradient id="metricGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#635BFF" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#635BFF" stopOpacity="0.00" />
+                    <stop offset="0%" stopColor="#0D80D8" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#0D80D8" stopOpacity="0.00" />
                   </linearGradient>
                 </defs>
                 <line x1="0" y1="40" x2="600" y2="40" stroke="#E2E8F0" strokeDasharray="3 3" />
@@ -418,11 +424,11 @@ export default function Dashboard() {
                 <path
                   d="M 0 130 Q 50 115 100 120 T 200 95 T 300 105 T 400 70 T 500 85 T 600 60"
                   fill="none"
-                  stroke="#635BFF"
+                  stroke="#0D80D8"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
-                <circle cx="600" cy="60" r="5" fill="#635BFF" />
+                <circle cx="600" cy="60" r="5" fill="#0D80D8" />
               </svg>
               <div className="flex justify-between items-center text-[11px] font-mono text-slate-400 mt-2 px-1">
                 <span>00:00</span>
@@ -476,7 +482,7 @@ export default function Dashboard() {
 
           <button
             onClick={() => router.push("/logs")}
-            className="w-full mt-3 py-2 text-center text-xs font-bold text-[#635BFF] hover:bg-indigo-50/50 rounded-xl transition-colors cursor-pointer"
+            className="w-full mt-3 py-2 text-center text-xs font-bold text-[#0D80D8] hover:bg-indigo-50/50 rounded-xl transition-colors cursor-pointer"
           >
             View all logs &amp; OTLP traces →
           </button>
@@ -505,7 +511,7 @@ export default function Dashboard() {
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-white border border-slate-200 text-[#0A2540] shadow-2xs">
-                    <Icon size={16} className="text-[#635BFF]" />
+                    <Icon size={16} className="text-[#0D80D8]" />
                   </div>
                   <div>
                     <h4 className="text-[12.5px] font-bold text-[#0A2540] leading-tight">{svc.name}</h4>

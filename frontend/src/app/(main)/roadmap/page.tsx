@@ -197,7 +197,7 @@ export default function RoadmapPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
               Product Architecture Roadmap
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] border border-[#635BFF]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20">
               Q4 / Q1 Horizon
             </span>
           </div>
@@ -208,7 +208,7 @@ export default function RoadmapPage() {
         {canEdit && (
           <button
             onClick={() => setShowFeatureModal(true)}
-            className="inline-flex items-center justify-center gap-2 bg-[#635BFF] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
           >
             <Plus size={15} />
             Suggest Feature
@@ -239,7 +239,7 @@ export default function RoadmapPage() {
                     </div>
                   ) : (
                     colFeatures.map((feature) => (
-                      <div key={feature.id} className="p-4 sm:p-5 bg-white hover:bg-slate-50/70 border border-slate-200/80 rounded-xl transition-all group relative shadow-[0_1px_4px_rgba(10,37,64,0.02)] hover:border-[#635BFF]/40">
+                      <div key={feature.id} className="p-4 sm:p-5 bg-white hover:bg-slate-50/70 border border-slate-200/80 rounded-xl transition-all group relative shadow-[0_1px_4px_rgba(10,37,64,0.02)] hover:border-[#0D80D8]/40">
                         <div className="flex items-start justify-between mb-2.5">
                           <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getPriorityBadge(feature.priority)}`}>
                             {feature.priority}
@@ -273,7 +273,7 @@ export default function RoadmapPage() {
                         {feature.due_date && (
                           <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11.5px] text-[#425466] font-medium">
                             <span className="flex items-center gap-1.5">
-                              <Target size={13} className="text-[#635BFF]" /> Target: {new Date(feature.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                              <Target size={13} className="text-[#0D80D8]" /> Target: {new Date(feature.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                             </span>
                           </div>
                         )}
@@ -308,7 +308,7 @@ export default function RoadmapPage() {
                   placeholder="e.g. Distributed Tracing Waterfall Engine"
                   value={newFeature.title}
                   onChange={e => setNewFeature({ ...newFeature, title: e.target.value })}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 text-[14px] placeholder:text-slate-400 font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 text-[14px] placeholder:text-slate-400 font-semibold transition"
                   autoFocus
                 />
               </div>
@@ -319,7 +319,7 @@ export default function RoadmapPage() {
                   placeholder="Detailed architecture requirements and outcomes..."
                   value={newFeature.description}
                   onChange={e => setNewFeature({ ...newFeature, description: e.target.value })}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 text-[13px] placeholder:text-slate-400 resize-none transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 text-[13px] placeholder:text-slate-400 resize-none transition"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -328,7 +328,7 @@ export default function RoadmapPage() {
                   <select
                     value={newFeature.status}
                     onChange={e => setNewFeature({ ...newFeature, status: e.target.value })}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] text-[13px] font-semibold transition"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] text-[13px] font-semibold transition"
                   >
                     <option value="planned">Planned Vision</option>
                     <option value="in_progress">In Active Engineering</option>
@@ -340,7 +340,7 @@ export default function RoadmapPage() {
                   <select
                     value={newFeature.priority}
                     onChange={e => setNewFeature({ ...newFeature, priority: e.target.value })}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] text-[13px] font-semibold transition"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] text-[13px] font-semibold transition"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -359,7 +359,7 @@ export default function RoadmapPage() {
               </button>
               <button 
                 onClick={handleCreateFeature} 
-                className="px-5 py-2 bg-[#635BFF] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
+                className="px-5 py-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
               >
                 Save Milestone
               </button>

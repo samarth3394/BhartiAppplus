@@ -281,7 +281,7 @@ export default function TeamsPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
               Team & Role-Based Access
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] border border-[#635BFF]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20">
               RBAC Enabled
             </span>
           </div>
@@ -298,7 +298,7 @@ export default function TeamsPage() {
           {/* Invite Member */}
           <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
             <h2 className="text-[15px] font-bold text-[#0A2540] mb-4 flex items-center gap-2">
-              <UserPlus size={17} className="text-[#635BFF]" /> Invite New Colleague
+              <UserPlus size={17} className="text-[#0D80D8]" /> Invite New Colleague
             </h2>
             <form onSubmit={handleInvite} className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3.5">
               <div className="flex-1">
@@ -311,7 +311,7 @@ export default function TeamsPage() {
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="developer@brexal.com"
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 pl-10 pr-3.5 outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 transition text-[13px] placeholder:text-slate-400 font-semibold"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 pl-10 pr-3.5 outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 transition text-[13px] placeholder:text-slate-400 font-semibold"
                   />
                 </div>
               </div>
@@ -320,7 +320,7 @@ export default function TeamsPage() {
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 transition text-[13px] font-semibold"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 transition text-[13px] font-semibold"
                 >
                   <option value="developer">Developer</option>
                   <option value="tester">Tester (QA)</option>
@@ -332,7 +332,7 @@ export default function TeamsPage() {
               <button 
                 type="submit" 
                 disabled={inviting}
-                className="px-5 py-2.5 bg-[#635BFF] hover:bg-[#5349e0] text-white font-bold text-[13px] rounded-xl transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] disabled:opacity-50 h-[42px] cursor-pointer shrink-0"
+                className="px-5 py-2.5 bg-[#0D80D8] hover:bg-[#5349e0] text-white font-bold text-[13px] rounded-xl transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] disabled:opacity-50 h-[42px] cursor-pointer shrink-0"
               >
                 {inviting ? "Sending..." : "Send Invite"}
               </button>
@@ -343,7 +343,7 @@ export default function TeamsPage() {
           <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-[#FAFBFD]">
               <h2 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-                <Shield size={17} className="text-[#635BFF]" /> Active Team Members
+                <Shield size={17} className="text-[#0D80D8]" /> Active Team Members
               </h2>
               <span className="bg-white border border-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1 rounded-full shadow-2xs">
                 {members.length} Members
@@ -418,7 +418,7 @@ export default function TeamsPage() {
         <div className="bg-white border border-slate-200/80 rounded-2xl flex flex-col h-[calc(100vh-13rem)] shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="p-4 sm:p-5 border-b border-slate-100 shrink-0 bg-[#FAFBFD] rounded-t-2xl">
             <h2 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-              <Activity size={17} className="text-[#635BFF]" /> Security & Audit Feed
+              <Activity size={17} className="text-[#0D80D8]" /> Security & Audit Feed
             </h2>
           </div>
           

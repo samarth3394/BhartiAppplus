@@ -106,7 +106,7 @@ export default function InboxPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="flex items-center gap-1.5 text-base sm:text-lg font-extrabold text-[#0A2540]">
-              <Hash size={18} className="text-[#635BFF]" /> #engineering-ops
+              <Hash size={18} className="text-[#0D80D8]" /> #engineering-ops
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -130,12 +130,12 @@ export default function InboxPage() {
                 key={msg.id} 
                 className={`flex items-start gap-3.5 ${
                   msg.is_ai 
-                    ? "bg-[#FAFBFD] p-4 rounded-2xl border border-[#635BFF]/15" 
+                    ? "bg-[#FAFBFD] p-4 rounded-2xl border border-[#0D80D8]/15" 
                     : ""
                 }`}
               >
                 {msg.is_ai ? (
-                  <div className="w-10 h-10 rounded-full bg-[#635BFF] text-white flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(99,91,255,0.3)]">
+                  <div className="w-10 h-10 rounded-full bg-[#0D80D8] text-white flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(99,91,255,0.3)]">
                     <Sparkles size={17} />
                   </div>
                 ) : (msg.avatar_url || isMe) ? (
@@ -156,7 +156,7 @@ export default function InboxPage() {
                       {msg.sender_name}
                     </span>
                     {msg.is_ai && (
-                      <span className="text-[10px] font-bold bg-[#635BFF]/10 text-[#635BFF] px-2 py-0.5 rounded-full border border-[#635BFF]/20 uppercase">
+                      <span className="text-[10px] font-bold bg-[#0D80D8]/10 text-[#0D80D8] px-2 py-0.5 rounded-full border border-[#0D80D8]/20 uppercase">
                         AI Copilot
                       </span>
                     )}
@@ -182,11 +182,11 @@ export default function InboxPage() {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             placeholder="Message #engineering-ops or query @Brexal AI..."
-            className="flex-1 bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-4 py-3 text-[13.5px] outline-none focus:border-[#635BFF] focus:ring-2 focus:ring-[#635BFF]/15 placeholder:text-slate-400 font-semibold transition shadow-xs"
+            className="flex-1 bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-4 py-3 text-[13.5px] outline-none focus:border-[#0D80D8] focus:ring-2 focus:ring-[#0D80D8]/15 placeholder:text-slate-400 font-semibold transition shadow-xs"
           />
           <button
             type="submit"
-            className="px-5 py-3 bg-[#635BFF] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] flex items-center gap-2 cursor-pointer shrink-0"
+            className="px-5 py-3 bg-[#0D80D8] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] flex items-center gap-2 cursor-pointer shrink-0"
           >
             <Send size={15} />
             <span className="hidden sm:inline">Send</span>

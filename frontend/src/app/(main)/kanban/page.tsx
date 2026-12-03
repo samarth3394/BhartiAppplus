@@ -290,7 +290,7 @@ export default function KanbanPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
               Engineering Sprint Board
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#635BFF]/10 text-[#635BFF] border border-[#635BFF]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20">
               Sprint 24
             </span>
           </div>
@@ -308,7 +308,7 @@ export default function KanbanPage() {
           </button>
           <button 
             onClick={() => setShowTaskModal(true)} 
-            className="inline-flex items-center gap-2 bg-[#635BFF] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] cursor-pointer"
+            className="inline-flex items-center gap-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] cursor-pointer"
           >
             <Plus size={15} />
             New Issue
@@ -349,7 +349,7 @@ export default function KanbanPage() {
                         key={issue.id} 
                         draggable 
                         onDragStart={(e) => handleDragStart(e, issue.id)}
-                        className="p-4 bg-white hover:bg-slate-50/70 border border-slate-200/80 rounded-xl transition-all cursor-grab active:cursor-grabbing shadow-[0_1px_4px_rgba(10,37,64,0.02)] hover:border-[#635BFF]/40 group"
+                        className="p-4 bg-white hover:bg-slate-50/70 border border-slate-200/80 rounded-xl transition-all cursor-grab active:cursor-grabbing shadow-[0_1px_4px_rgba(10,37,64,0.02)] hover:border-[#0D80D8]/40 group"
                       >
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getTypeBadge(issue.type)}`}>
@@ -424,7 +424,7 @@ export default function KanbanPage() {
                   placeholder="e.g. Ingress telemetry circuit breaker..."
                   value={newTask.title}
                   onChange={e => setNewTask({...newTask, title: e.target.value})}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 text-[14px] placeholder:text-slate-400 font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 text-[14px] placeholder:text-slate-400 font-semibold transition"
                   autoFocus
                 />
               </div>
@@ -435,7 +435,7 @@ export default function KanbanPage() {
                   placeholder="Technical scope, architectural impact, criteria..."
                   value={newTask.description}
                   onChange={e => setNewTask({...newTask, description: e.target.value})}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] focus:bg-white focus:ring-2 focus:ring-[#635BFF]/15 text-[13px] placeholder:text-slate-400 resize-none transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] focus:bg-white focus:ring-2 focus:ring-[#0D80D8]/15 text-[13px] placeholder:text-slate-400 resize-none transition"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -444,7 +444,7 @@ export default function KanbanPage() {
                   <select 
                     value={newTask.type}
                     onChange={e => setNewTask({...newTask, type: e.target.value})}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] text-[13px] font-semibold transition"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] text-[13px] font-semibold transition"
                   >
                     <option value="task">Task</option>
                     <option value="feature">Feature</option>
@@ -457,7 +457,7 @@ export default function KanbanPage() {
                   <select 
                     value={newTask.priority}
                     onChange={e => setNewTask({...newTask, priority: e.target.value})}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#635BFF] text-[13px] font-semibold transition"
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#0D80D8] text-[13px] font-semibold transition"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -473,7 +473,7 @@ export default function KanbanPage() {
                   placeholder="e.g. backend, database, p1"
                   value={newTask.labels}
                   onChange={e => setNewTask({...newTask, labels: e.target.value})}
-                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#635BFF] text-[13px] placeholder:text-slate-400 font-semibold transition"
+                  className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#0D80D8] text-[13px] placeholder:text-slate-400 font-semibold transition"
                 />
               </div>
             </div>
@@ -486,7 +486,7 @@ export default function KanbanPage() {
               </button>
               <button 
                 onClick={handleCreateTask} 
-                className="px-5 py-2 bg-[#635BFF] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
+                className="px-5 py-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
               >
                 Create Issue
               </button>
@@ -505,7 +505,7 @@ export default function KanbanPage() {
               placeholder="Column name (e.g. QA Testing)"
               value={newColumnTitle}
               onChange={e => setNewColumnTitle(e.target.value)}
-              className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#635BFF] text-[13.5px] placeholder:text-slate-400 font-semibold mb-5"
+              className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] py-2.5 px-3.5 rounded-xl outline-none focus:border-[#0D80D8] text-[13.5px] placeholder:text-slate-400 font-semibold mb-5"
               autoFocus
             />
             <div className="flex justify-end gap-2.5">
@@ -517,7 +517,7 @@ export default function KanbanPage() {
               </button>
               <button 
                 onClick={handleAddColumn} 
-                className="px-4 py-2 bg-[#635BFF] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-[#0D80D8] hover:bg-[#5349e0] text-white rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
               >
                 Add Column
               </button>

@@ -245,12 +245,12 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId) || { name: "Personal" };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex font-sans selection:bg-[#635BFF]/15">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#111214] flex font-sans selection:bg-[#0D80D8]/15">
       {/* Mobile Menu Toggle */}
       <div className="lg:hidden fixed top-3 right-4 z-50">
         <button 
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
-          className="p-1.5 bg-white rounded-md border border-slate-200 shadow-sm text-slate-700"
+          className="p-2 bg-white rounded-xl border border-slate-200 shadow-sm text-[#111214]"
         >
           {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
@@ -258,14 +258,14 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-300 ease-in-out shadow-[1px_0_4px_rgba(0,0,0,0.02)]
+        fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
         ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static
       `}>
         <div className="px-5 py-3.5 flex items-center justify-between h-14 border-b border-slate-200/80 bg-white">
           <Link href="/" className="flex items-center gap-2 group">
-            <Logo className="text-[#0A2540] group-hover:text-[#635BFF] transition-colors" />
+            <Logo className="text-[#111214] group-hover:text-[#0D80D8] transition-colors" slashColor="text-[#0D80D8]" />
           </Link>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-indigo-50 text-[#635BFF] border border-indigo-100 uppercase tracking-wider">
+          <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#D9FF5B] text-[#111214] uppercase tracking-wider">
             CONSOLE
           </span>
         </div>
@@ -277,7 +277,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               <div key={idx} className="flex flex-col mb-1">
                 <button 
                   onClick={() => toggleGroup(group.title)}
-                  className="w-full px-2 py-1 flex justify-between items-center text-slate-400 hover:text-slate-700 transition-colors rounded-md"
+                  className="w-full px-2 py-1 flex justify-between items-center text-slate-400 hover:text-[#111214] transition-colors rounded-md cursor-pointer"
                 >
                   <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">{group.title}</span>
                   {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -296,11 +296,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           className={`
                             flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
                             ${isActive 
-                              ? "bg-[#635BFF]/10 text-[#635BFF] font-bold border border-[#635BFF]/20 shadow-2xs" 
-                              : "text-slate-600 hover:text-[#0A2540] hover:bg-slate-50"}
+                              ? "bg-[#111214] text-white font-semibold shadow-sm" 
+                              : "text-slate-600 hover:text-[#111214] hover:bg-sky-50/70"}
                           `}
                         >
-                          <Icon size={15} className={`shrink-0 ${isActive ? "text-[#635BFF]" : "text-slate-400"}`} />
+                          <Icon size={15} className={`shrink-0 ${isActive ? "text-[#D9FF5B]" : "text-slate-400"}`} />
                           <span>
                             {item.name}
                           </span>
@@ -372,7 +372,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         className="w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md"
                       >
                         <span className="flex items-center gap-2 text-[#0F172A]"><Folder size={12} className="text-slate-400"/> Personal</span>
-                        {!currentWorkspaceId && <Check size={12} className="text-[#635BFF]" />}
+                        {!currentWorkspaceId && <Check size={12} className="text-[#0D80D8]" />}
                       </button>
                       {workspaces.map(w => (
                         <button
@@ -381,7 +381,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           className="w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md"
                         >
                           <span className="flex items-center gap-2 text-[#0F172A]"><Folder size={12} className="text-slate-400"/> {w.name}</span>
-                          {w.id === currentWorkspaceId && <Check size={12} className="text-[#635BFF]" />}
+                          {w.id === currentWorkspaceId && <Check size={12} className="text-[#0D80D8]" />}
                         </button>
                       ))}
                     </div>
@@ -399,9 +399,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           className={`w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md ${app.id === (currentApp?.id) ? 'bg-slate-50 font-semibold text-[#0F172A]' : 'text-slate-700'}`}
                         >
                           <span className="flex items-center gap-2">
-                            <Box size={13} className={app.id === (currentApp?.id) ? 'text-[#635BFF]' : 'text-slate-400'} /> {app.name}
+                            <Box size={13} className={app.id === (currentApp?.id) ? 'text-[#0D80D8]' : 'text-slate-400'} /> {app.name}
                           </span>
-                          {app.id === (currentApp?.id) && <Check size={13} className="text-[#635BFF]" />}
+                          {app.id === (currentApp?.id) && <Check size={13} className="text-[#0D80D8]" />}
                         </button>
                       ))}
                     </div>
@@ -436,7 +436,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   >
                     <Bell size={15} className="text-slate-600" />
                     {notifications.filter(n => !n.is_read).length > 0 && (
-                      <span className="absolute top-1 right-1 w-2 h-2 bg-[#635BFF] rounded-full ring-2 ring-white"></span>
+                      <span className="absolute top-1 right-1 w-2 h-2 bg-[#0D80D8] rounded-full ring-2 ring-white"></span>
                     )}
                   </button>
                   {isNotificationsOpen && (
@@ -446,7 +446,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                           <span className="text-xs font-semibold text-[#0F172A]">Notifications</span>
                           {notifications.some(n => !n.is_read) && (
-                            <button onClick={markAllNotificationsAsRead} className="text-[10px] text-[#635BFF] hover:underline font-medium">Mark all read</button>
+                            <button onClick={markAllNotificationsAsRead} className="text-[10px] text-[#0D80D8] hover:underline font-medium">Mark all read</button>
                           )}
                         </div>
                         <div className="overflow-y-auto flex-1 p-2 space-y-1">
@@ -459,7 +459,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                                 onClick={() => markNotificationAsRead(notif.id)}
                                 className={`p-3 rounded-lg cursor-pointer transition-colors flex gap-3 ${notif.is_read ? 'opacity-60 hover:bg-slate-50' : 'bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60'}`}
                               >
-                                {!notif.is_read && <div className="w-1.5 h-1.5 rounded-full bg-[#635BFF] shrink-0 mt-1.5"></div>}
+                                {!notif.is_read && <div className="w-1.5 h-1.5 rounded-full bg-[#0D80D8] shrink-0 mt-1.5"></div>}
                                 <div className={notif.is_read ? 'ml-4' : ''}>
                                   <div className="text-[13px] text-[#0F172A] font-semibold mb-1 leading-tight">{notif.title}</div>
                                   <div className="text-[11px] text-slate-600 leading-snug">{notif.message}</div>
@@ -507,7 +507,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   placeholder="Workspace Name"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#635BFF] text-sm placeholder:text-slate-400"
+                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#0D80D8] text-sm placeholder:text-slate-400"
                   autoFocus
                 />
                 <div className="flex justify-end gap-2">
@@ -527,7 +527,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   placeholder="App Name"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-3 outline-none focus:border-[#635BFF] text-sm placeholder:text-slate-400"
+                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-3 outline-none focus:border-[#0D80D8] text-sm placeholder:text-slate-400"
                   autoFocus
                 />
                 <input 
@@ -535,7 +535,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   placeholder="URL (Optional)"
                   value={newUrl}
                   onChange={e => setNewUrl(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#635BFF] text-sm placeholder:text-slate-400"
+                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#0D80D8] text-sm placeholder:text-slate-400"
                 />
                 <div className="flex justify-end gap-2">
                   <button onClick={() => { setShowAppModal(false); setNewUrl(""); }} className="px-3 py-1.5 text-[13px] text-slate-600 hover:text-slate-900 transition">Cancel</button>

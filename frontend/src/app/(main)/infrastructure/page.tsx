@@ -50,7 +50,7 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
             onClick={() => setShowGuide(!showGuide)}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 text-[#0A2540] text-[13px] font-bold hover:bg-[#FAFBFD] transition shadow-xs cursor-pointer"
           >
-            <Terminal size={14} className="text-[#635BFF]" />
+            <Terminal size={14} className="text-[#0D80D8]" />
             {showGuide ? "Hide Setup Script" : "Agent Ingestion Script"}
           </button>
         </div>
@@ -61,13 +61,13 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:shadow-[0_8px_30px_rgba(10,37,64,0.06)] transition-all">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <Cpu size={15} className="text-[#635BFF]" /> CPU Utilization
+              <Cpu size={15} className="text-[#0D80D8]" /> CPU Utilization
             </span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">Healthy</span>
           </div>
           <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">34.8%</p>
           <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-[#635BFF] h-2 rounded-full transition-all duration-500" style={{ width: "34.8%" }}></div>
+            <div className="bg-[#0D80D8] h-2 rounded-full transition-all duration-500" style={{ width: "34.8%" }}></div>
           </div>
           <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">8 vCPUs • AMD EPYC 7763</span>
         </div>
@@ -119,7 +119,7 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
       <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
         <div className="p-5 border-b border-slate-100 bg-[#FAFBFD] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-            <Server size={17} className="text-[#635BFF]" /> Active Worker Nodes & Fleet Status
+            <Server size={17} className="text-[#0D80D8]" /> Active Worker Nodes & Fleet Status
           </h2>
           <span className="text-xs font-mono font-bold bg-white border border-slate-200 text-slate-700 px-3 py-1 rounded-full shadow-xs self-start sm:self-auto">
             Kubernetes v1.30.2
@@ -172,7 +172,7 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)] animate-in fade-in duration-200">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-              <Terminal size={16} className="text-[#635BFF]" /> Linux Agent Daemon Setup (Bash)
+              <Terminal size={16} className="text-[#0D80D8]" /> Linux Agent Daemon Setup (Bash)
             </h3>
             <button
               onClick={copyScript}
