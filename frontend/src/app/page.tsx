@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -30,6 +30,291 @@ import {
   Kanban,
   Wrench,
 } from "lucide-react";
+
+/* ═══════════════════════════════════════════════════════════════
+   HERO CARDS SHOWCASE (MOBILE AUTO-SCROLL + DESKTOP 3D ARC)
+   ═══════════════════════════════════════════════════════════════ */
+type HeroCardId = "uptime" | "telemetry" | "ai" | "chart" | "observability" | "connect" | "events";
+
+const HERO_CARD_CONFIGS: { id: HeroCardId; desktopClass: string; desktopTransform: string }[] = [
+  {
+    id: "uptime",
+    desktopClass: "hidden lg:flex w-[145px] h-[155px]",
+    desktopTransform: "rotateY(22deg) translateY(-16px)",
+  },
+  {
+    id: "telemetry",
+    desktopClass: "hidden sm:flex w-[165px] h-[160px]",
+    desktopTransform: "rotateY(14deg) translateY(-6px)",
+  },
+  {
+    id: "ai",
+    desktopClass: "flex w-[165px] sm:w-[175px] h-[168px]",
+    desktopTransform: "rotateY(7deg) translateY(4px)",
+  },
+  {
+    id: "chart",
+    desktopClass: "flex w-[175px] sm:w-[190px] h-[174px]",
+    desktopTransform: "rotateY(2deg) translateY(8px)",
+  },
+  {
+    id: "observability",
+    desktopClass: "flex w-[185px] sm:w-[200px] h-[176px]",
+    desktopTransform: "translateY(8px)",
+  },
+  {
+    id: "connect",
+    desktopClass: "hidden sm:flex w-[170px] h-[168px]",
+    desktopTransform: "rotateY(-7deg) translateY(4px)",
+  },
+  {
+    id: "events",
+    desktopClass: "hidden md:flex w-[165px] h-[160px]",
+    desktopTransform: "rotateY(-14deg) translateY(-6px)",
+  },
+];
+
+function HeroCardItem({
+  id,
+  className = "",
+  style,
+}: {
+  id: HeroCardId;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  switch (id) {
+    case "uptime":
+      return (
+        <div
+          className={`flex-col justify-between rounded-2xl bg-white/95 text-[#111214] p-3.5 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Uptime SLA</div>
+          <div>
+            <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#111214]">99.98%</div>
+            <div className="mt-2 flex items-end gap-1 h-7">
+              {[60, 75, 70, 90, 85, 100, 95].map((h, idx) => (
+                <span key={idx} className="flex-1 rounded-sm bg-[#0D80D8]/80" style={{ height: `${h}%` }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    case "telemetry":
+      return (
+        <div
+          className={`flex-col justify-between rounded-2xl bg-white text-[#111214] p-4 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-[#111214]">18ms p95</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          </div>
+          <div className="space-y-2 text-[10.5px]">
+            <div className="flex justify-between text-slate-500">
+              <span>CPU Load</span>
+              <span className="font-mono font-semibold text-[#111214]">24%</span>
+            </div>
+            <div className="flex justify-between text-slate-500">
+              <span>Memory</span>
+              <span className="font-mono font-semibold text-[#111214]">42%</span>
+            </div>
+            <div className="flex justify-between text-slate-500">
+              <span>Open Bugs</span>
+              <span className="font-mono font-semibold text-[#0D80D8]">3</span>
+            </div>
+          </div>
+        </div>
+      );
+    case "ai":
+      return (
+        <div
+          className={`flex-col justify-between rounded-2xl bg-gradient-to-br from-[#0B4A8B] to-[#0D80D8] text-white p-4 shadow-[0_20px_44px_rgba(0,40,90,0.22)] border border-white/20 shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/15 w-fit text-[10px] font-medium">
+            <Sparkles size={11} className="text-[#D9FF5B]" />
+            <span>AI Copilot</span>
+          </div>
+          <div>
+            <div className="text-[11px] text-white/75 mb-1">Root cause in</div>
+            <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#D9FF5B]">&lt; 90s</div>
+            <div className="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-white/85">
+              <span>Auto-triaged</span>
+              <span className="font-mono">OK</span>
+            </div>
+          </div>
+        </div>
+      );
+    case "chart":
+      return (
+        <div
+          className={`flex-col justify-between rounded-2xl bg-white text-[#111214] p-4 shadow-[0_22px_48px_rgba(0,40,90,0.2)] shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="text-[11.5px] font-semibold leading-snug text-[#111214]">
+            Intelligence in <br />Every Metric
+          </div>
+          <svg viewBox="0 0 160 64" className="w-full h-16 overflow-visible">
+            <defs>
+              <linearGradient id="skyArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#0D80D8" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#0D80D8" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 54 C 25 50, 40 36, 65 38 C 90 40, 105 18, 130 20 C 145 21, 152 10, 160 8 L 160 64 L 0 64 Z"
+              fill="url(#skyArea)"
+            />
+            <path
+              d="M0 54 C 25 50, 40 36, 65 38 C 90 40, 105 18, 130 20 C 145 21, 152 10, 160 8"
+              fill="none"
+              stroke="#0D80D8"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+      );
+    case "observability":
+      return (
+        <div
+          className={`flex-col justify-between rounded-2xl bg-[#111214] text-white p-4.5 shadow-[0_24px_52px_rgba(0,0,0,0.3)] shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="text-[13px] font-medium leading-snug text-white/95">
+            Observability{" "}
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] align-middle mx-0.5">
+              <Zap size={10} />
+            </span>{" "}
+            that Combines Telemetry, Bugs, and AI Root-Cause
+          </div>
+          <div className="flex items-center justify-between text-[10.5px] text-white/60">
+            <span>FastAPI + Next.js</span>
+            <span className="text-[#D9FF5B] font-mono font-semibold">LIVE</span>
+          </div>
+        </div>
+      );
+    case "connect":
+      return (
+        <div
+          className={`flex-col items-center justify-center text-center rounded-2xl bg-white/25 backdrop-blur-md border border-white/40 text-white p-4 shadow-[0_18px_40px_rgba(0,40,90,0.14)] shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="w-9 h-9 rounded-full bg-white text-[#0D80D8] flex items-center justify-center mb-3 shadow-sm">
+            <Plus size={18} />
+          </div>
+          <div className="text-[12.5px] font-semibold">Connect App</div>
+          <div className="text-[10.5px] text-white/85 mt-1">Zero-code setup in 60s</div>
+        </div>
+      );
+    case "events":
+      return (
+        <div
+          className={`flex-col justify-between rounded-2xl bg-white text-[#111214] p-4 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0 ${className}`}
+          style={style}
+        >
+          <div className="flex flex-wrap gap-1">
+            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-medium text-slate-600">Logs</span>
+            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-medium text-slate-600">Traces</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#D9FF5B]/60 text-[9.5px] font-semibold text-[#111214]">Bugs</span>
+          </div>
+          <div>
+            <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#111214]">520k+</div>
+            <div className="text-[10px] text-slate-500">Events analyzed / mo</div>
+          </div>
+        </div>
+      );
+  }
+}
+
+function HeroCardsShowcase() {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    let rafId = 0;
+    let carry = 0;
+
+    const tick = () => {
+      if (!pausedRef.current && el.scrollWidth > el.clientWidth) {
+        carry += 0.45; // slow smooth scroll (~27px/sec at 60fps)
+        if (carry >= 1) {
+          const step = Math.floor(carry);
+          carry -= step;
+          el.scrollLeft += step;
+          const half = el.scrollWidth / 2;
+          if (el.scrollLeft >= half) {
+            el.scrollLeft -= half;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
+  const pauseAutoScroll = () => {
+    pausedRef.current = true;
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+  };
+
+  const scheduleResume = () => {
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      pausedRef.current = false;
+    }, 1800);
+  };
+
+  return (
+    <>
+      {/* Mobile: Horizontal scrollable + slow auto-scrolling track with ALL 7 cards */}
+      <div
+        ref={scrollRef}
+        onTouchStart={pauseAutoScroll}
+        onTouchEnd={scheduleResume}
+        onPointerDown={pauseAutoScroll}
+        onPointerUp={scheduleResume}
+        onMouseEnter={pauseAutoScroll}
+        onMouseLeave={scheduleResume}
+        className="sm:hidden flex items-stretch gap-3 overflow-x-auto touch-pan-x pb-3 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {[...HERO_CARD_CONFIGS, ...HERO_CARD_CONFIGS].map((card, idx) => (
+          <HeroCardItem
+            key={`${card.id}-${idx}`}
+            id={card.id}
+            className="flex w-[162px] h-[156px]"
+          />
+        ))}
+      </div>
+
+      {/* Tablet / Desktop: 3D Curved Perspective Arc */}
+      <div
+        className="hidden sm:flex items-center justify-center gap-2.5 sm:gap-3.5 pb-4"
+        style={{ perspective: "1400px" }}
+      >
+        {HERO_CARD_CONFIGS.map((card) => (
+          <HeroCardItem
+            key={card.id}
+            id={card.id}
+            className={card.desktopClass}
+            style={{ transform: card.desktopTransform }}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
 
 /* ═══════════════════════════════════════════════════════════════
    1. HERO SECTION WITH INTEGRATED NAVBAR, CLOUDS & 3D CARD ARC
@@ -213,190 +498,7 @@ function HeroWithNavbar() {
 
         {/* ── 3D CURVED CARD ARC OVER CLOUDS ── */}
         <div className="relative z-20 max-w-[1280px] mx-auto px-3 sm:px-6 pt-2 sm:pt-4 pb-6 sm:pb-8">
-          {/* Mobile 2x2 Clean Grid */}
-          <div className="grid grid-cols-2 gap-2.5 sm:hidden pb-3">
-            <div className="rounded-2xl bg-gradient-to-br from-[#0B4A8B] to-[#0D80D8] text-white p-3.5 shadow-lg border border-white/20 flex flex-col justify-between min-h-[132px]">
-              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 w-fit text-[9.5px] font-medium">
-                <Sparkles size={10} className="text-[#D9FF5B]" />
-                <span>AI Copilot</span>
-              </div>
-              <div>
-                <div className="text-[10px] text-white/75">Root cause in</div>
-                <div className="font-['Sora',sans-serif] text-xl font-bold text-[#D9FF5B]">&lt; 90s</div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-[#111214] text-white p-3.5 shadow-lg flex flex-col justify-between min-h-[132px]">
-              <div className="text-[11.5px] font-medium leading-snug text-white/95">
-                Telemetry, Bugs &amp; AI Root-Cause
-              </div>
-              <div className="flex items-center justify-between text-[10px] text-white/60">
-                <span>Live</span>
-                <span className="text-[#D9FF5B] font-mono font-semibold">99.98%</span>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white text-[#111214] p-3.5 shadow-lg flex flex-col justify-between min-h-[120px]">
-              <div className="text-[10.5px] font-semibold text-slate-500">Server Health</div>
-              <div>
-                <div className="font-['Sora',sans-serif] text-xl font-bold text-[#111214]">18ms p95</div>
-                <div className="text-[10px] text-slate-500">CPU 24% · RAM 42%</div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white text-[#111214] p-3.5 shadow-lg flex flex-col justify-between min-h-[120px]">
-              <div className="text-[10.5px] font-semibold text-slate-500">Events / mo</div>
-              <div>
-                <div className="font-['Sora',sans-serif] text-xl font-bold text-[#111214]">520k+</div>
-                <div className="text-[10px] text-slate-500">Logs · Traces · Bugs</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop / Tablet 3D Perspective Arc */}
-          <div
-            className="hidden sm:flex items-center justify-center gap-2.5 sm:gap-3.5 pb-4"
-            style={{ perspective: "1400px" }}
-          >
-            {/* Card 1: Far Left (hidden on xs) */}
-            <div
-              className="hidden lg:flex flex-col justify-between w-[145px] h-[155px] rounded-2xl bg-white/95 text-[#111214] p-3.5 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0"
-              style={{ transform: "rotateY(22deg) translateY(-16px)" }}
-            >
-              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Uptime SLA</div>
-              <div>
-                <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#111214]">99.98%</div>
-                <div className="mt-2 flex items-end gap-1 h-7">
-                  {[60, 75, 70, 90, 85, 100, 95].map((h, idx) => (
-                    <span
-                      key={idx}
-                      className="flex-1 rounded-sm bg-[#0D80D8]/80"
-                      style={{ height: `${h}%` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Left Telemetry */}
-            <div
-              className="hidden sm:flex flex-col justify-between w-[165px] h-[160px] rounded-2xl bg-white text-[#111214] p-4 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0"
-              style={{ transform: "rotateY(14deg) translateY(-6px)" }}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#111214]">18ms p95</span>
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              </div>
-              <div className="space-y-2 text-[10.5px]">
-                <div className="flex justify-between text-slate-500">
-                  <span>CPU Load</span>
-                  <span className="font-mono font-semibold text-[#111214]">24%</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Memory</span>
-                  <span className="font-mono font-semibold text-[#111214]">42%</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Open Bugs</span>
-                  <span className="font-mono font-semibold text-[#0D80D8]">3</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 3: Mid-Left AI Resolution */}
-            <div
-              className="flex flex-col justify-between w-[165px] sm:w-[175px] h-[168px] rounded-2xl bg-gradient-to-br from-[#0B4A8B] to-[#0D80D8] text-white p-4 shadow-[0_20px_44px_rgba(0,40,90,0.22)] border border-white/20 shrink-0"
-              style={{ transform: "rotateY(7deg) translateY(4px)" }}
-            >
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/15 w-fit text-[10px] font-medium">
-                <Sparkles size={11} className="text-[#D9FF5B]" />
-                <span>AI Copilot</span>
-              </div>
-              <div>
-                <div className="text-[11px] text-white/75 mb-1">Root cause in</div>
-                <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#D9FF5B]">&lt; 90s</div>
-                <div className="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-white/85">
-                  <span>Auto-triaged</span>
-                  <span className="font-mono">OK</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 4: Center-Left Chart Card */}
-            <div
-              className="flex flex-col justify-between w-[175px] sm:w-[190px] h-[174px] rounded-2xl bg-white text-[#111214] p-4 shadow-[0_22px_48px_rgba(0,40,90,0.2)] shrink-0"
-              style={{ transform: "rotateY(2deg) translateY(8px)" }}
-            >
-              <div className="text-[11.5px] font-semibold leading-snug text-[#111214]">
-                Intelligence in <br />Every Metric
-              </div>
-              <svg viewBox="0 0 160 64" className="w-full h-16 overflow-visible">
-                <defs>
-                  <linearGradient id="skyArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0D80D8" stopOpacity="0.35" />
-                    <stop offset="100%" stopColor="#0D80D8" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M0 54 C 25 50, 40 36, 65 38 C 90 40, 105 18, 130 20 C 145 21, 152 10, 160 8 L 160 64 L 0 64 Z"
-                  fill="url(#skyArea)"
-                />
-                <path
-                  d="M0 54 C 25 50, 40 36, 65 38 C 90 40, 105 18, 130 20 C 145 21, 152 10, 160 8"
-                  fill="none"
-                  stroke="#0D80D8"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-
-            {/* Card 5: Center Dark Feature Card */}
-            <div
-              className="flex flex-col justify-between w-[185px] sm:w-[200px] h-[176px] rounded-2xl bg-[#111214] text-white p-4.5 shadow-[0_24px_52px_rgba(0,0,0,0.3)] shrink-0"
-              style={{ transform: "translateY(8px)" }}
-            >
-              <div className="text-[13px] font-medium leading-snug text-white/95">
-                Observability{" "}
-                <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] align-middle mx-0.5">
-                  <Zap size={10} />
-                </span>{" "}
-                that Combines Telemetry, Bugs, and AI Root-Cause
-              </div>
-              <div className="flex items-center justify-between text-[10.5px] text-white/60">
-                <span>FastAPI + Next.js</span>
-                <span className="text-[#D9FF5B] font-mono font-semibold">LIVE</span>
-              </div>
-            </div>
-
-            {/* Card 6: Center-Right Connect App */}
-            <div
-              className="hidden sm:flex flex-col items-center justify-center text-center w-[170px] h-[168px] rounded-2xl bg-white/25 backdrop-blur-md border border-white/40 text-white p-4 shadow-[0_18px_40px_rgba(0,40,90,0.14)] shrink-0"
-              style={{ transform: "rotateY(-7deg) translateY(4px)" }}
-            >
-              <div className="w-9 h-9 rounded-full bg-white text-[#0D80D8] flex items-center justify-center mb-3 shadow-sm">
-                <Plus size={18} />
-              </div>
-              <div className="text-[12.5px] font-semibold">Connect App</div>
-              <div className="text-[10.5px] text-white/85 mt-1">Zero-code setup in 60s</div>
-            </div>
-
-            {/* Card 7: Right Data Points */}
-            <div
-              className="hidden md:flex flex-col justify-between w-[165px] h-[160px] rounded-2xl bg-white text-[#111214] p-4 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0"
-              style={{ transform: "rotateY(-14deg) translateY(-6px)" }}
-            >
-              <div className="flex flex-wrap gap-1">
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-medium text-slate-600">Logs</span>
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-medium text-slate-600">Traces</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#D9FF5B]/60 text-[9.5px] font-semibold text-[#111214]">Bugs</span>
-              </div>
-              <div>
-                <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#111214]">520k+</div>
-                <div className="text-[10px] text-slate-500">Events analyzed / mo</div>
-              </div>
-            </div>
-          </div>
+          <HeroCardsShowcase />
 
           {/* Rating / Social Proof */}
           <div className="mt-3 text-center">
