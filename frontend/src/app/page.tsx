@@ -679,6 +679,8 @@ function AboutBentoSection() {
    4. PLATFORM MODULES SHOWCASE (REAL APP ROUTES)
    ═══════════════════════════════════════════════════════════════ */
 function PlatformModulesSection() {
+  const [activeTitle, setActiveTitle] = useState<string | null>(null);
+
   const modules = [
     {
       title: "AI Incident Copilot",
@@ -686,6 +688,12 @@ function PlatformModulesSection() {
       href: "/ai-dashboard",
       icon: Sparkles,
       badge: "AI Core",
+      metric: "< 90s Root-Cause",
+      highlights: [
+        "Automatic stack-trace & log correlation",
+        "AI-suggested code & config fixes",
+        "Severity scoring & instant team alerts",
+      ],
     },
     {
       title: "Uptime & SLA Monitor",
@@ -693,6 +701,12 @@ function PlatformModulesSection() {
       href: "/uptime",
       icon: Activity,
       badge: "99.98% SLA",
+      metric: "15s Check Intervals",
+      highlights: [
+        "HTTP, HTTPS & API endpoint health checks",
+        "Response-time & p95 latency tracking",
+        "Shareable public status pages (/status)",
+      ],
     },
     {
       title: "Bug Tracking & Kanban",
@@ -700,6 +714,12 @@ function PlatformModulesSection() {
       href: "/bugs",
       icon: Bug,
       badge: "Triage",
+      metric: "Zero-Friction Triage",
+      highlights: [
+        "Auto-grouped runtime errors & deduping",
+        "Drag-and-drop Sprint Kanban board",
+        "Priority, assignee & SLA tracking",
+      ],
     },
     {
       title: "Live Logs & Telemetry",
@@ -707,6 +727,12 @@ function PlatformModulesSection() {
       href: "/logs",
       icon: Terminal,
       badge: "Real-Time",
+      metric: "520k+ Events / mo",
+      highlights: [
+        "Live log tailing with instant keyword filters",
+        "Correlated CPU, RAM & disk telemetry",
+        "API ingestion keys for any backend",
+      ],
     },
     {
       title: "Infrastructure Mesh",
@@ -714,6 +740,12 @@ function PlatformModulesSection() {
       href: "/infrastructure",
       icon: Server,
       badge: "Infra",
+      metric: "Full-Stack Visibility",
+      highlights: [
+        "Service-level CPU, memory & uptime cards",
+        "Database & background worker health",
+        "Environment & deployment diagnostics",
+      ],
     },
     {
       title: "Maintenance & Roadmap",
@@ -721,19 +753,25 @@ function PlatformModulesSection() {
       href: "/roadmap",
       icon: Map,
       badge: "Planning",
+      metric: "Team-Wide Sync",
+      highlights: [
+        "Planned maintenance windows & notifications",
+        "Interactive product & release roadmap",
+        "Team roles, invites & shared inbox",
+      ],
     },
   ];
 
   return (
     <section id="features" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-100">
       <div className="max-w-[1160px] mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
             <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-3">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
               <span>Unified Platform</span>
             </div>
-            <h2 className="font-['Sora',sans-serif] text-[28px] sm:text-[38px] font-semibold tracking-tight text-[#111214]">
+            <h2 className="font-['Sora',sans-serif] text-[26px] sm:text-[38px] font-semibold tracking-tight text-[#111214]">
               Everything your engineering team needs
             </h2>
           </div>
@@ -746,35 +784,99 @@ function PlatformModulesSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {modules.map(({ title, desc, href, icon: Icon, badge }) => (
-            <Link
-              key={title}
-              href={href}
-              className="group rounded-[22px] bg-white p-6 border border-slate-200/80 hover:border-[#0D80D8]/40 hover:shadow-[0_16px_40px_rgba(13,128,216,0.08)] transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#0D80D8]/10 text-[#0D80D8] flex items-center justify-center group-hover:bg-[#D9FF5B] group-hover:text-[#111214] transition-colors">
-                    <Icon size={20} />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+          {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+            const isOpen = activeTitle === title;
+            return (
+              <div
+                key={title}
+                role="button"
+                tabIndex={0}
+                aria-expanded={isOpen}
+                onClick={() => setActiveTitle(isOpen ? null : title)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setActiveTitle(isOpen ? null : title);
+                  }
+                }}
+                className={`group rounded-[22px] bg-white p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
+                  isOpen
+                    ? "border-[#0D80D8] ring-2 ring-[#0D80D8]/15 shadow-[0_20px_48px_rgba(13,128,216,0.14)]"
+                    : "border-slate-200/80 hover:border-[#0D80D8]/40 hover:shadow-[0_16px_40px_rgba(13,128,216,0.08)]"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-5">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+                        isOpen
+                          ? "bg-[#D9FF5B] text-[#111214]"
+                          : "bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214]"
+                      }`}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
+                      {badge}
+                    </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
-                    {badge}
-                  </span>
+                  <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">
+                    {title}
+                  </h3>
+                  <p className="text-[13.5px] text-slate-500 leading-relaxed">
+                    {desc}
+                  </p>
                 </div>
-                <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">
-                  {title}
-                </h3>
-                <p className="text-[13.5px] text-slate-500 leading-relaxed">
-                  {desc}
-                </p>
+
+                {/* Inline Expanded Feature Details (Mobile + Laptop) */}
+                {isOpen && (
+                  <div
+                    className="mt-5 pt-4 border-t border-slate-100 space-y-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                      <Zap size={12} />
+                      <span>{metric}</span>
+                    </div>
+                    <ul className="space-y-2">
+                      {highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                          <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                            <Check size={10} />
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="pt-2 flex items-center gap-2">
+                      <Link
+                        href={href}
+                        className="flex-1 py-2.5 px-4 rounded-full bg-[#111214] hover:bg-[#0D80D8] text-white text-[11.5px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <span>Open Module</span>
+                        <ArrowUpRight size={14} />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTitle(null)}
+                        className="py-2.5 px-4 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11.5px] font-semibold transition-colors cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isOpen && (
+                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
+                    <span>View details</span>
+                    <ChevronDown size={15} className="group-hover:translate-y-0.5 transition-transform" />
+                  </div>
+                )}
               </div>
-              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
-                <span>Explore module</span>
-                <ArrowUpRight size={15} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </div>
-            </Link>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
