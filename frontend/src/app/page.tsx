@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Menu,
   MessageSquare,
+  Minus,
   Plus,
   Server,
   ShieldCheck,
@@ -679,7 +680,7 @@ function AboutBentoSection() {
    4. PLATFORM MODULES SHOWCASE (REAL APP ROUTES)
    ═══════════════════════════════════════════════════════════════ */
 function PlatformModulesSection() {
-  const [activeTitle, setActiveTitle] = useState<string | null>(null);
+  const [openTitles, setOpenTitles] = useState<string[]>([]);
 
   const modules = [
     {
@@ -762,6 +763,17 @@ function PlatformModulesSection() {
     },
   ];
 
+  const toggleTitle = (title: string) => {
+    setOpenTitles((prev) =>
+      prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title]
+    );
+  };
+
+  const allOpen = openTitles.length === modules.length;
+  const toggleAll = () => {
+    setOpenTitles(allOpen ? [] : modules.map((m) => m.title));
+  };
+
   return (
     <section id="features" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-100">
       <div className="max-w-[1160px] mx-auto">
@@ -775,25 +787,35 @@ function PlatformModulesSection() {
               Everything your engineering team needs
             </h2>
           </div>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111214] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0D80D8] transition-colors w-fit"
-          >
-            <span>Open Dashboard</span>
-            <ArrowUpRight size={14} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleAll}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:border-[#0D80D8] text-[#111214] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              {allOpen ? <Minus size={14} /> : <Plus size={14} />}
+              <span>{allOpen ? "Collapse All" : "Expand All"}</span>
+            </button>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111214] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0D80D8] transition-colors w-fit"
+            >
+              <span>Open Dashboard</span>
+              <ArrowUpRight size={14} />
+            </Link>
+          </div>
         </div>
 
-        {/* Mobile: Clean non-card interactive accordion list */}
+        {/* Mobile: Clean non-card interactive list with + icon */}
         <div className="md:hidden divide-y divide-slate-200/80 border-y border-slate-200/80">
           {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
-            const isOpen = activeTitle === title;
+            const isOpen = openTitles.includes(title);
             return (
               <div key={title} className="py-3.5">
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  onClick={() => setActiveTitle(isOpen ? null : title)}
+                  onClick={() => toggleTitle(title)}
                   className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -811,12 +833,13 @@ function PlatformModulesSection() {
                       <div className="text-[11px] font-medium text-slate-500">{badge}</div>
                     </div>
                   </div>
-                  <ChevronDown
-                    size={17}
-                    className={`text-slate-400 shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-[#0D80D8]" : ""
+                  <span
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                      isOpen ? "bg-[#111214] text-[#D9FF5B]" : "bg-slate-200/70 text-[#111214]"
                     }`}
-                  />
+                  >
+                    {isOpen ? <Minus size={16} /> : <Plus size={16} />}
+                  </span>
                 </button>
 
                 {isOpen && (
@@ -850,21 +873,21 @@ function PlatformModulesSection() {
           })}
         </div>
 
-        {/* Laptop / Desktop: Interactive 3-Column Grid */}
+        {/* Laptop / Desktop: Interactive 3-Column Grid with + icon */}
         <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
           {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
-            const isOpen = activeTitle === title;
+            const isOpen = openTitles.includes(title);
             return (
               <div
                 key={title}
                 role="button"
                 tabIndex={0}
                 aria-expanded={isOpen}
-                onClick={() => setActiveTitle(isOpen ? null : title)}
+                onClick={() => toggleTitle(title)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    setActiveTitle(isOpen ? null : title);
+                    toggleTitle(title);
                   }
                 }}
                 className={`group rounded-[22px] bg-white p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
@@ -896,7 +919,7 @@ function PlatformModulesSection() {
                   </p>
                 </div>
 
-                {/* Inline Expanded Feature Details (Mobile + Laptop) */}
+                {/* Inline Expanded Feature Details */}
                 {isOpen && (
                   <div
                     className="mt-5 pt-4 border-t border-slate-100 space-y-3"
@@ -926,10 +949,11 @@ function PlatformModulesSection() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => setActiveTitle(null)}
-                        className="py-2.5 px-4 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11.5px] font-semibold transition-colors cursor-pointer"
+                        onClick={() => toggleTitle(title)}
+                        className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-50 text-[#111214] flex items-center justify-center transition-colors cursor-pointer"
+                        aria-label="Collapse details"
                       >
-                        Close
+                        <Minus size={15} />
                       </button>
                     </div>
                   </div>
@@ -938,7 +962,9 @@ function PlatformModulesSection() {
                 {!isOpen && (
                   <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
                     <span>View details</span>
-                    <ChevronDown size={15} className="group-hover:translate-y-0.5 transition-transform" />
+                    <span className="w-6 h-6 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214] flex items-center justify-center transition-colors">
+                      <Plus size={14} />
+                    </span>
                   </div>
                 )}
               </div>
