@@ -784,7 +784,74 @@ function PlatformModulesSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+        {/* Mobile: Clean non-card interactive accordion list */}
+        <div className="md:hidden divide-y divide-slate-200/80 border-y border-slate-200/80">
+          {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+            const isOpen = activeTitle === title;
+            return (
+              <div key={title} className="py-3.5">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setActiveTitle(isOpen ? null : title)}
+                  className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                        isOpen ? "bg-[#D9FF5B] text-[#111214]" : "bg-[#0D80D8]/10 text-[#0D80D8]"
+                      }`}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">
+                        {title}
+                      </div>
+                      <div className="text-[11px] font-medium text-slate-500">{badge}</div>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    size={17}
+                    className={`text-slate-400 shrink-0 transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-[#0D80D8]" : ""
+                    }`}
+                  />
+                </button>
+
+                {isOpen && (
+                  <div className="mt-3 pl-12 pr-1 space-y-3">
+                    <p className="text-[13px] text-slate-600 leading-relaxed">{desc}</p>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                      <Zap size={12} />
+                      <span>{metric}</span>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                          <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                            <Check size={10} />
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      href={href}
+                      className="inline-flex items-center gap-1.5 py-2 px-4 rounded-full bg-[#111214] text-white text-[11px] font-bold uppercase tracking-wider"
+                    >
+                      <span>Open Module</span>
+                      <ArrowUpRight size={13} />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Laptop / Desktop: Interactive 3-Column Grid */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
           {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
             const isOpen = activeTitle === title;
             return (
