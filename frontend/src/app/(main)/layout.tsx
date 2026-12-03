@@ -44,11 +44,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    Overview: true,
-    Communication: true,
-    Planning: true,
-    Operations: true,
-    System: true
+    Monitor: true,
+    Workflow: true,
+    Workspace: true
   });
 
   const toggleGroup = (title: string) => {
@@ -196,39 +194,29 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   const navGroups = [
     {
-      title: "Overview",
+      title: "Monitor",
       items: [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
         { name: "AI Copilot", href: "/ai-dashboard", icon: Zap },
+        { name: "Uptime", href: "/uptime", icon: Activity },
+        { name: "Logs", href: "/logs", icon: Terminal },
+        { name: "Infrastructure", href: "/infrastructure", icon: Server },
       ]
     },
     {
-      title: "Communication",
+      title: "Workflow",
       items: [
-        { name: "Inbox", href: "/inbox", icon: MessageSquare },
-        { name: "Teams", href: "/teams", icon: Users },
-      ]
-    },
-    {
-      title: "Planning",
-      items: [
-        { name: "Kanban", href: "/kanban", icon: KanbanSquare },
         { name: "Issues & Bugs", href: "/bugs", icon: Bug },
+        { name: "Kanban", href: "/kanban", icon: KanbanSquare },
+        { name: "Maintenance", href: "/maintenance", icon: Wrench },
         { name: "Roadmap", href: "/roadmap", icon: Map },
       ]
     },
     {
-      title: "Operations",
+      title: "Workspace",
       items: [
-        { name: "Uptime", href: "/uptime", icon: Activity },
-        { name: "Infrastructure", href: "/infrastructure", icon: Server },
-        { name: "Logs", href: "/logs", icon: Terminal },
-        { name: "Maintenance", href: "/maintenance", icon: Wrench },
-      ]
-    },
-    {
-      title: "System",
-      items: [
+        { name: "Inbox", href: "/inbox", icon: MessageSquare },
+        { name: "Teams", href: "/teams", icon: Users },
         { name: "Settings", href: "/settings", icon: Settings },
       ]
     }
@@ -258,12 +246,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
+        fixed inset-y-0 left-0 z-40 w-64 bg-[#111214] text-white border-r border-white/10 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl
         ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:static
       `}>
-        <div className="px-5 py-3.5 flex items-center justify-between h-14 border-b border-slate-200/80 bg-white">
+        <div
+          className="px-5 py-3.5 flex items-center justify-between h-14 border-b border-white/10"
+          style={{
+            background: "linear-gradient(135deg, rgba(0,95,184,0.28) 0%, rgba(17,18,20,0.95) 75%)",
+          }}
+        >
           <Link href="/" className="flex items-center gap-2 group">
-            <Logo className="text-[#111214] group-hover:text-[#0D80D8] transition-colors" slashColor="text-[#0D80D8]" />
+            <Logo className="text-white" slashColor="text-[#D9FF5B]" />
           </Link>
           <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#D9FF5B] text-[#111214] uppercase tracking-wider">
             CONSOLE
@@ -274,16 +267,16 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           {navGroups.map((group, idx) => {
             const isExpanded = expandedGroups[group.title];
             return (
-              <div key={idx} className="flex flex-col mb-1">
+              <div key={idx} className="flex flex-col">
                 <button 
                   onClick={() => toggleGroup(group.title)}
-                  className="w-full px-2 py-1 flex justify-between items-center text-slate-400 hover:text-[#111214] transition-colors rounded-md cursor-pointer"
+                  className="w-full px-2.5 py-1 flex justify-between items-center text-white/40 hover:text-white/75 transition-colors rounded-md cursor-pointer"
                 >
-                  <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">{group.title}</span>
+                  <span className="text-[10px] font-bold tracking-[0.16em] uppercase">{group.title}</span>
                   {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 </button>
-                <div className={`grid transition-all duration-200 ease-in-out ${isExpanded ? "grid-rows-[1fr] opacity-100 mt-0.5" : "grid-rows-[0fr] opacity-0"}`}>
-                  <div className="overflow-hidden space-y-0.5">
+                <div className={`grid transition-all duration-200 ease-in-out ${isExpanded ? "grid-rows-[1fr] opacity-100 mt-1.5" : "grid-rows-[0fr] opacity-0"}`}>
+                  <div className="overflow-hidden space-y-1">
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -294,16 +287,23 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           title={item.name}
                           onClick={() => setIsMobileMenuOpen(false)}
                           className={`
-                            flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
+                            flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
                             ${isActive 
-                              ? "bg-[#111214] text-white font-semibold shadow-sm" 
-                              : "text-slate-600 hover:text-[#111214] hover:bg-sky-50/70"}
+                              ? "bg-[#D9FF5B] text-[#111214] font-bold shadow-[0_6px_18px_rgba(217,255,91,0.22)]" 
+                              : "text-white/70 hover:text-white hover:bg-white/8"}
                           `}
                         >
-                          <Icon size={15} className={`shrink-0 ${isActive ? "text-[#D9FF5B]" : "text-slate-400"}`} />
-                          <span>
-                            {item.name}
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                isActive ? "bg-[#111214] text-[#D9FF5B]" : "bg-white/6 text-white/60"
+                              }`}
+                            >
+                              <Icon size={14} />
+                            </span>
+                            <span className="truncate">{item.name}</span>
                           </span>
+                          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#111214] shrink-0" />}
                         </Link>
                       );
                     })}
@@ -315,20 +315,20 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         </nav>
 
         {/* User Info & Sign out in Sidebar */}
-        <div className="p-3 border-t border-slate-200 bg-white">
-          <div className="flex items-center gap-2.5 px-2 py-2 mb-1.5 rounded-lg bg-slate-50 border border-slate-100">
+        <div className="p-3 border-t border-white/10 bg-[#111214]">
+          <div className="flex items-center gap-2.5 px-2.5 py-2 mb-2 rounded-xl bg-white/5 border border-white/10">
             <img 
               src="/avatars/samarth.png" 
               alt="Samarth Choudhar" 
-              className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs" 
+              className="w-8 h-8 rounded-full object-cover border border-white/20" 
             />
             <div className="flex flex-col min-w-0">
-              <span className="text-[12px] font-bold text-[#0F172A] truncate">Samarth Choudhar</span>
-              <span className="text-[10px] text-slate-500 font-mono truncate">samarth@bhartinexus.com</span>
+              <span className="text-[12px] font-bold text-white truncate">Samarth Choudhar</span>
+              <span className="text-[10px] text-white/50 font-mono truncate">samarth@bhartinexus.com</span>
             </div>
           </div>
-          <button onClick={handleSignOut} title="Sign out" className="flex w-full items-center gap-2.5 px-2 py-1.5 rounded-md text-[13px] font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition-colors">
-            <LogOut size={14} className="shrink-0 text-slate-400" />
+          <button onClick={handleSignOut} title="Sign out" className="flex w-full items-center gap-2.5 px-3 py-1.5 rounded-xl text-[12.5px] font-medium text-white/60 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer">
+            <LogOut size={14} className="shrink-0" />
             <span>Sign out</span>
           </button>
         </div>
