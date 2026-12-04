@@ -961,6 +961,125 @@ function PlatformModulesSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   4B. SYSTEM ARCHITECTURE DIAGRAM SECTION
+   ═══════════════════════════════════════════════════════════════ */
+function SystemArchitectureSection() {
+  const stages = [
+    {
+      step: "01 · SOURCES",
+      title: "Clients & Agents",
+      cardClass: "bg-[#F8FAFC] border border-slate-200/80 text-[#111214]",
+      badgeClass: "bg-sky-100 text-[#005FB8]",
+      nodes: [
+        { name: "Web & Mobile UI", sub: "Browser & responsive console" },
+        { name: "nexvora_agent.py", sub: "CPU, RAM & Disk (60s)" },
+        { name: "OTLP & Error Logs", sub: "Traces, spans & metrics" },
+      ],
+    },
+    {
+      step: "02 · FRONTEND (:3000)",
+      title: "Next.js 16 + React 19",
+      cardClass: "bg-[#0D80D8] text-white shadow-[0_16px_40px_rgba(13,128,216,0.22)]",
+      badgeClass: "bg-[#D9FF5B] text-[#111214]",
+      nodes: [
+        { name: "App Router & TS", sub: "12 interactive modules" },
+        { name: "Command Palette", sub: "Quick search & switcher" },
+        { name: "API Rewrites", sub: "/api/* & /v1/* → :5000" },
+      ],
+    },
+    {
+      step: "03 · BACKEND (:5000)",
+      title: "FastAPI + APScheduler",
+      cardClass: "bg-[#111214] text-white shadow-[0_16px_40px_rgba(17,18,20,0.2)]",
+      badgeClass: "bg-[#D9FF5B] text-[#111214]",
+      nodes: [
+        { name: "20+ REST Routers", sub: "Auth, Apps, Bugs, OTLP" },
+        { name: "Background Scheduler", sub: "5m Uptime + Weekly CTO" },
+        { name: "Core Services", sub: "Health Score & Revenue SLA" },
+      ],
+    },
+    {
+      step: "04 · DATA, ML & AI",
+      title: "Storage & Intelligence",
+      cardClass: "bg-[#F8FAFC] border border-slate-200/80 text-[#111214]",
+      badgeClass: "bg-sky-100 text-[#005FB8]",
+      nodes: [
+        { name: "SQLAlchemy DB", sub: "SQLite / PostgreSQL" },
+        { name: "Google Gemini Flash", sub: "Root cause in < 90s" },
+        { name: "Pandas / NumPy", sub: "7-day failure prediction" },
+      ],
+    },
+  ];
+
+  return (
+    <section id="architecture" className="py-14 sm:py-20 px-4 sm:px-8 bg-white border-t border-slate-100">
+      <div className="max-w-[1160px] mx-auto">
+        <div className="text-center max-w-[680px] mx-auto mb-10 sm:mb-12">
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-3">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
+            <span>System Architecture</span>
+          </div>
+          <h2 className="font-['Sora',sans-serif] text-[26px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
+            How data flows across BREXAL
+          </h2>
+          <p className="text-[13.5px] sm:text-[15px] text-slate-500 mt-2">
+            End-to-end pipeline from live application telemetry to AI root-cause analysis.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+          {stages.map((stage, idx) => (
+            <React.Fragment key={stage.step}>
+              <div className={`lg:col-span-2 rounded-[22px] p-4 flex flex-col justify-between ${stage.cardClass}`}>
+                <div>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider mb-2.5 ${stage.badgeClass}`}>
+                    {stage.step}
+                  </span>
+                  <h3 className="font-['Sora',sans-serif] text-[15px] font-semibold mb-3">
+                    {stage.title}
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {stage.nodes.map((n) => (
+                    <div
+                      key={n.name}
+                      className={`rounded-xl px-3 py-2 text-left ${
+                        stage.cardClass.includes("bg-[#111214]")
+                          ? "bg-white/10"
+                          : stage.cardClass.includes("bg-[#0D80D8]")
+                          ? "bg-white text-[#111214]"
+                          : "bg-white border border-slate-200/80"
+                      }`}
+                    >
+                      <div className="text-[12px] font-semibold leading-tight">{n.name}</div>
+                      <div
+                        className={`text-[10.5px] mt-0.5 ${
+                          stage.cardClass.includes("bg-[#111214]") ? "text-white/65" : "text-slate-500"
+                        }`}
+                      >
+                        {n.sub}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {idx < stages.length - 1 && (
+                <div className="lg:col-span-1 flex items-center justify-center py-1 lg:py-0">
+                  <div className="w-8 h-8 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center font-bold text-sm shadow-xs rotate-90 lg:rotate-0">
+                    →
+                  </div>
+                </div>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
    5. PRICING SECTION
    ═══════════════════════════════════════════════════════════════ */
 function PricingSection() {
@@ -1160,6 +1279,7 @@ export default function LandingPage() {
       <IntegrationsStrip />
       <AboutBentoSection />
       <PlatformModulesSection />
+      <SystemArchitectureSection />
       <PricingSection />
       <FinalCtaAndFooter />
     </div>
