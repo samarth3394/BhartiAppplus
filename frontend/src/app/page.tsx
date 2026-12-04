@@ -961,118 +961,120 @@ function PlatformModulesSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4B. SYSTEM ARCHITECTURE DIAGRAM SECTION
+   4B. SYSTEM ARCHITECTURE DIAGRAM SECTION (CLEAR PROJECT FLOW)
    ═══════════════════════════════════════════════════════════════ */
 function SystemArchitectureSection() {
-  const stages = [
-    {
-      step: "01 · SOURCES",
-      title: "Clients & Agents",
-      cardClass: "bg-[#F8FAFC] border border-slate-200/80 text-[#111214]",
-      badgeClass: "bg-sky-100 text-[#005FB8]",
-      nodes: [
-        { name: "Web & Mobile UI", sub: "Browser & responsive console" },
-        { name: "nexvora_agent.py", sub: "CPU, RAM & Disk (60s)" },
-        { name: "OTLP & Error Logs", sub: "Traces, spans & metrics" },
-      ],
-    },
-    {
-      step: "02 · FRONTEND (:3000)",
-      title: "Next.js 16 + React 19",
-      cardClass: "bg-[#0D80D8] text-white shadow-[0_16px_40px_rgba(13,128,216,0.22)]",
-      badgeClass: "bg-[#D9FF5B] text-[#111214]",
-      nodes: [
-        { name: "App Router & TS", sub: "12 interactive modules" },
-        { name: "Command Palette", sub: "Quick search & switcher" },
-        { name: "API Rewrites", sub: "/api/* & /v1/* → :5000" },
-      ],
-    },
-    {
-      step: "03 · BACKEND (:5000)",
-      title: "FastAPI + APScheduler",
-      cardClass: "bg-[#111214] text-white shadow-[0_16px_40px_rgba(17,18,20,0.2)]",
-      badgeClass: "bg-[#D9FF5B] text-[#111214]",
-      nodes: [
-        { name: "20+ REST Routers", sub: "Auth, Apps, Bugs, OTLP" },
-        { name: "Background Scheduler", sub: "5m Uptime + Weekly CTO" },
-        { name: "Core Services", sub: "Health Score & Revenue SLA" },
-      ],
-    },
-    {
-      step: "04 · DATA, ML & AI",
-      title: "Storage & Intelligence",
-      cardClass: "bg-[#F8FAFC] border border-slate-200/80 text-[#111214]",
-      badgeClass: "bg-sky-100 text-[#005FB8]",
-      nodes: [
-        { name: "SQLAlchemy DB", sub: "SQLite / PostgreSQL" },
-        { name: "Google Gemini Flash", sub: "Root cause in < 90s" },
-        { name: "Pandas / NumPy", sub: "7-day failure prediction" },
-      ],
-    },
-  ];
-
   return (
     <section id="architecture" className="py-14 sm:py-20 px-4 sm:px-8 bg-white border-t border-slate-100">
       <div className="max-w-[1160px] mx-auto">
-        <div className="text-center max-w-[680px] mx-auto mb-10 sm:mb-12">
+        <div className="text-center max-w-[700px] mx-auto mb-10 sm:mb-12">
           <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
             <span>System Architecture</span>
           </div>
           <h2 className="font-['Sora',sans-serif] text-[26px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
-            How data flows across BREXAL
+            How BREXAL works end-to-end
           </h2>
           <p className="text-[13.5px] sm:text-[15px] text-slate-500 mt-2">
-            End-to-end pipeline from live application telemetry to AI root-cause analysis.
+            Clear step-by-step flow from your users and servers to FastAPI, Database, and AI Copilot.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
-          {stages.map((stage, idx) => (
-            <React.Fragment key={stage.step}>
-              <div className={`lg:col-span-2 rounded-[22px] p-4 flex flex-col justify-between ${stage.cardClass}`}>
-                <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider mb-2.5 ${stage.badgeClass}`}>
-                    {stage.step}
-                  </span>
-                  <h3 className="font-['Sora',sans-serif] text-[15px] font-semibold mb-3">
-                    {stage.title}
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {stage.nodes.map((n) => (
-                    <div
-                      key={n.name}
-                      className={`rounded-xl px-3 py-2 text-left ${
-                        stage.cardClass.includes("bg-[#111214]")
-                          ? "bg-white/10"
-                          : stage.cardClass.includes("bg-[#0D80D8]")
-                          ? "bg-white text-[#111214]"
-                          : "bg-white border border-slate-200/80"
-                      }`}
-                    >
-                      <div className="text-[12px] font-semibold leading-tight">{n.name}</div>
-                      <div
-                        className={`text-[10.5px] mt-0.5 ${
-                          stage.cardClass.includes("bg-[#111214]") ? "text-white/65" : "text-slate-500"
-                        }`}
-                      >
-                        {n.sub}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+        {/* Visual Project Flow Diagram */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          {/* Left: Inputs (User + Server Agent) */}
+          <div className="lg:col-span-3 space-y-3">
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#005FB8] text-[10px] font-bold uppercase tracking-wider mb-2">
+                1. User / Developer
+              </span>
+              <div className="font-['Sora',sans-serif] text-sm font-semibold text-[#111214]">
+                Next.js Console (:3000)
               </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Sign in, manage apps, view Health Score, Kanban, and AI Copilot.
+              </p>
+            </div>
 
-              {idx < stages.length - 1 && (
-                <div className="lg:col-span-1 flex items-center justify-center py-1 lg:py-0">
-                  <div className="w-8 h-8 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center font-bold text-sm shadow-xs rotate-90 lg:rotate-0">
-                    →
-                  </div>
-                </div>
-              )}
-            </React.Fragment>
-          ))}
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#005FB8] text-[10px] font-bold uppercase tracking-wider mb-2">
+                2. Target Server
+              </span>
+              <div className="font-['Sora',sans-serif] text-sm font-semibold text-[#111214]">
+                nexvora_agent.py + OTLP
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Streams CPU, RAM, Disk (60s) &amp; error logs using <code className="font-mono text-[#005FB8]">X-Nexvora-Key</code>.
+              </p>
+            </div>
+          </div>
+
+          {/* Connector 1 -> 3 */}
+          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-1 py-1">
+            <span className="text-[10px] font-mono font-bold text-[#0D80D8] uppercase">API / Ingest</span>
+            <div className="w-8 h-8 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center font-bold text-sm rotate-90 lg:rotate-0 shadow-xs">
+              →
+            </div>
+          </div>
+
+          {/* Center: FastAPI Core */}
+          <div className="lg:col-span-4 rounded-[24px] bg-[#111214] text-white p-5 shadow-[0_20px_50px_rgba(17,18,20,0.18)] space-y-3">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#D9FF5B] text-[#111214] text-[10px] font-bold uppercase tracking-wider">
+              3. FastAPI Backend (:5000)
+            </span>
+            <div className="rounded-xl bg-white/10 p-3">
+              <div className="text-xs font-semibold">Auth &amp; 20+ REST Routers</div>
+              <div className="text-[11px] text-white/65 mt-0.5">Verifies JWT cookies &amp; client keys</div>
+            </div>
+            <div className="rounded-xl bg-white/10 p-3">
+              <div className="text-xs font-semibold">APScheduler Background Jobs</div>
+              <div className="text-[11px] text-white/65 mt-0.5">Pings app URLs every 5 min + Weekly CTO report</div>
+            </div>
+            <div className="rounded-xl bg-[#005FB8] p-3">
+              <div className="text-xs font-semibold">Core Business Services</div>
+              <div className="text-[11px] text-sky-100 mt-0.5">Uptime, Bugs, Kanban, Revenue &amp; SLA burn rate</div>
+            </div>
+          </div>
+
+          {/* Connector 3 -> 4/5 */}
+          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-1 py-1">
+            <span className="text-[10px] font-mono font-bold text-[#0D80D8] uppercase">Store &amp; AI</span>
+            <div className="w-8 h-8 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center font-bold text-sm rotate-90 lg:rotate-0 shadow-xs">
+              →
+            </div>
+          </div>
+
+          {/* Right: Database + AI/MLOps */}
+          <div className="lg:col-span-3 space-y-3">
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#005FB8] text-[10px] font-bold uppercase tracking-wider mb-2">
+                4. Database (SQLAlchemy)
+              </span>
+              <div className="font-['Sora',sans-serif] text-sm font-semibold text-[#111214]">
+                SQLite / PostgreSQL
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Saves Apps, Uptime Checks, Metrics, Bugs &amp; OTLP Logs.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#0D80D8] text-white p-4 shadow-[0_14px_34px_rgba(13,128,216,0.22)]">
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#D9FF5B] text-[#111214] text-[10px] font-bold uppercase tracking-wider mb-2">
+                5. AI &amp; MLOps Engine
+              </span>
+              <div className="font-['Sora',sans-serif] text-sm font-semibold">
+                Gemini AI + Pandas/NumPy
+              </div>
+              <p className="text-xs text-sky-100 mt-1">
+                0–100 Health Score, 7-day failure prediction &amp; root cause in &lt; 90s.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Step 6: Feedback Loop */}
+        <div className="mt-5 rounded-2xl bg-[#D9FF5B] px-5 py-3.5 text-center text-[#111214] text-xs sm:text-sm font-semibold">
+          6. Live Output &amp; Alerts → Insights flow back to your Dashboard, Bug Kanban, and Email Alerts so teams fix issues before downtime.
         </div>
       </div>
     </section>
