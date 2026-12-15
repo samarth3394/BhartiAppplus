@@ -28,11 +28,8 @@ function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-100">
       <div className="max-w-[1120px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-[#111214] flex items-center justify-center">
-            <span className="font-mono font-bold text-sm text-[#D9FF5B]">//</span>
-          </div>
-          <span className="font-['Sora',sans-serif] font-bold text-[17px] tracking-tight text-[#111214]">
+        <Link href="/" className="shrink-0">
+          <span className="font-['Manrope',sans-serif] font-extrabold text-[19px] tracking-tight text-[#111214]">
             BREXAL
           </span>
         </Link>
@@ -91,7 +88,7 @@ function HeroSection() {
   return (
     <section id="copilot" className="bg-white pt-14 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-8">
       <div className="max-w-[900px] mx-auto text-center">
-        <h1 className="font-['Sora',sans-serif] text-[36px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.08] text-[#111214] mb-5">
+        <h1 className="font-['Manrope',sans-serif] text-[36px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.08] text-[#111214] mb-5">
           Monitor, debug &amp; heal <br className="hidden sm:inline" />
           your apps in real time.
         </h1>
@@ -134,7 +131,7 @@ function HeroSection() {
             { title: "0–100 Score", sub: "Live Health Index" },
           ].map((item) => (
             <div key={item.title} className="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 px-4 py-3">
-              <div className="font-['Sora',sans-serif] text-sm font-bold text-[#111214]">{item.title}</div>
+              <div className="font-['Manrope',sans-serif] text-sm font-bold text-[#111214]">{item.title}</div>
               <div className="text-[11.5px] text-slate-500 mt-0.5">{item.sub}</div>
             </div>
           ))}
@@ -241,7 +238,7 @@ function PlatformModulesSection() {
               <Layers size={12} />
               <span>Unified Platform</span>
             </div>
-            <h2 className="font-['Sora',sans-serif] text-[25px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
+            <h2 className="font-['Manrope',sans-serif] text-[25px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
               Everything your engineering team needs
             </h2>
           </div>
@@ -278,7 +275,7 @@ function PlatformModulesSection() {
                       <div className="flex items-center gap-3 min-w-0">
                         <Icon size={18} className="text-[#111214] shrink-0" />
                         <div className="min-w-0">
-                          <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">{title}</div>
+                          <div className="font-['Manrope',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">{title}</div>
                           <div className="text-[11px] font-medium text-slate-500">{badge}</div>
                         </div>
                       </div>
@@ -337,7 +334,7 @@ function PlatformModulesSection() {
                           {badge}
                         </span>
                       </div>
-                      <h3 className="font-['Sora',sans-serif] text-[17.5px] font-semibold text-[#111214] mb-2">{title}</h3>
+                      <h3 className="font-['Manrope',sans-serif] text-[17.5px] font-semibold text-[#111214] mb-2">{title}</h3>
                       <p className="text-[13.5px] text-slate-500 leading-relaxed">{desc}</p>
                     </div>
 
@@ -429,7 +426,7 @@ function PricingSection() {
           <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-white/10 text-white/80 text-xs font-medium mb-5">
             Hey developers
           </div>
-          <h2 className="font-['Sora',sans-serif] text-[30px] sm:text-[42px] font-medium tracking-tight leading-[1.15] mb-3">
+          <h2 className="font-['Manrope',sans-serif] text-[30px] sm:text-[42px] font-medium tracking-tight leading-[1.15] mb-3">
             Start in 60 seconds. <br />
             <span className="text-white/50">First 7 days free.</span>
           </h2>
@@ -455,7 +452,7 @@ function PricingSection() {
                 </div>
 
                 <div className="flex items-baseline gap-2 mb-6">
-                  <span className="font-['Sora',sans-serif] text-4xl font-semibold text-white">{p.price}</span>
+                  <span className="font-['Manrope',sans-serif] text-4xl font-semibold text-white">{p.price}</span>
                   <span className="text-xs text-white/55">{p.note}</span>
                 </div>
 
@@ -497,8 +494,7 @@ function FooterSection() {
     <footer className="bg-[#1F2023] text-white/60 px-4 sm:px-8 py-8 border-t border-white/10">
       <div className="max-w-[1060px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-[#D9FF5B]">//</span>
-          <span className="font-['Sora',sans-serif] font-bold text-white">BREXAL</span>
+          <span className="font-['Manrope',sans-serif] font-bold text-white">BREXAL</span>
           <span>· App Monitoring &amp; Self-Healing</span>
         </div>
         <div className="flex items-center gap-5">
@@ -517,7 +513,7 @@ function FooterSection() {
    ═══════════════════════════════════════════════════════════════ */
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-[#111214] antialiased overflow-x-hidden">
+    <div className="min-h-screen bg-white text-[#111214] font-['Manrope',sans-serif] antialiased overflow-x-hidden">
       <Navbar />
       <main>
         <HeroSection />
