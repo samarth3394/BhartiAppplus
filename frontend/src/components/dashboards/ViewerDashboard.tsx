@@ -64,7 +64,7 @@ export default function ViewerDashboard({
       {/* Read-only Executive Notice */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100 border border-slate-200 rounded-2xl px-5 py-3">
         <div className="flex items-center gap-2.5">
-          <Eye size={16} className="text-[#0D80D8]" />
+          <Eye size={16} className="text-[#111214]" />
           <span className="text-xs font-bold text-[#111214]">Read-Only Executive Overview</span>
           <span className="text-xs text-slate-500 hidden sm:inline">
             • Live reliability &amp; roadmap summary for {appName}
@@ -81,7 +81,7 @@ export default function ViewerDashboard({
         <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-[#0D80D8]/10 text-[#0D80D8]">
+              <div className="p-2 rounded-xl bg-[#111214]/10 text-[#111214]">
                 <Activity size={16} />
               </div>
               <h3 className="text-[13px] font-bold text-[#111214]">Health Score</h3>
@@ -119,7 +119,7 @@ export default function ViewerDashboard({
         <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-[#111214] text-[#D9FF5B]">
+              <div className="p-2 rounded-xl bg-[#111214] text-white">
                 <Globe size={16} />
               </div>
               <h3 className="text-[13px] font-bold text-[#111214]">Public Status</h3>
@@ -140,7 +140,7 @@ export default function ViewerDashboard({
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Map size={16} className="text-[#0D80D8]" />
+              <Map size={16} className="text-[#111214]" />
               <h3 className="text-[15px] font-bold text-[#111214]">Roadmap Milestones</h3>
             </div>
             <span className="text-[11px] font-mono text-slate-400">Read-Only</span>
@@ -155,7 +155,7 @@ export default function ViewerDashboard({
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${m.status === "completed" ? "bg-emerald-500" : "bg-[#0D80D8]"}`}
+                      className={`h-full rounded-full ${m.status === "completed" ? "bg-emerald-500" : "bg-[#111214]"}`}
                       style={{ width: `${m.progress ?? (m.status === "completed" ? 100 : 60)}%` }}
                     />
                   </div>

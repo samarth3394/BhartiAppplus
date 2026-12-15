@@ -105,7 +105,7 @@ export default function AdminDashboard({
         healthScore >= 90
           ? "text-emerald-700 bg-emerald-50 border-emerald-200"
           : "text-amber-700 bg-amber-50 border-amber-200",
-      iconColor: "text-[#0D80D8] bg-[#0D80D8]/10",
+      iconColor: "text-[#111214] bg-[#111214]/10",
       detail: `${otlp.spans} OTLP spans • ${otlp.metrics} OTLP metrics`,
     },
     {
@@ -116,7 +116,7 @@ export default function AdminDashboard({
       badge: activeBugs === 0 ? "All Clear" : "Active Triage",
       badgeColor:
         activeBugs === 0
-          ? "text-[#0D80D8] bg-[#0D80D8]/10 border-[#0D80D8]/25"
+          ? "text-[#111214] bg-[#111214]/10 border-[#111214]/25"
           : "text-rose-700 bg-rose-50 border-rose-200",
       iconColor: "text-rose-600 bg-rose-50",
       detail: `${criticalBugs} Critical • ${highBugs} High Priority`,
@@ -143,7 +143,7 @@ export default function AdminDashboard({
         rev.active_revenue_at_risk_per_hour === 0
           ? "text-[#111214] bg-[#D9FF5B]/60 border-[#111214]/15"
           : "text-amber-700 bg-amber-50 border-amber-200",
-      iconColor: "text-[#111214] bg-[#D9FF5B]/50",
+      iconColor: "text-[#111214] bg-emerald-50",
       detail: `30d downtime cost: ${formatMoney(rev.revenue_lost_30d, rev.currency)} (${totalTasks} tasks)`,
     },
   ];
@@ -161,7 +161,7 @@ export default function AdminDashboard({
       title: "OTLP Telemetry Stream synchronized via /v1/traces & /v1/metrics",
       user: "OpenTelemetry Collector",
       time: "45 mins ago",
-      statusColor: "bg-[#0D80D8]",
+      statusColor: "bg-[#111214]",
     },
     {
       id: "act-3",
@@ -192,7 +192,7 @@ export default function AdminDashboard({
       {/* Quick Admin Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#111214] text-white rounded-2xl px-5 py-3.5 shadow-sm">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#D9FF5B] text-[#111214]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#111214] text-white">
             ADMIN CONTROL PLANE
           </span>
           <span className="text-xs text-slate-300 font-mono hidden sm:inline">
@@ -214,7 +214,7 @@ export default function AdminDashboard({
           </button>
           <button
             onClick={() => router.push("/ai-dashboard")}
-            className="px-3.5 py-1.5 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Sparkles size={13} />
             AI &amp; Revenue
@@ -229,7 +229,7 @@ export default function AdminDashboard({
           return (
             <div
               key={idx}
-              className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:border-[#0D80D8]/40 transition-all flex flex-col justify-between"
+              className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:border-[#111214]/40 transition-all flex flex-col justify-between"
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2.5">
@@ -259,7 +259,7 @@ export default function AdminDashboard({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-[15px] font-bold text-[#111214] flex items-center gap-2">
-              <DollarSign size={16} className="text-[#0D80D8]" />
+              <DollarSign size={16} className="text-[#111214]" />
               <span>Revenue-Impact Observability &amp; SLA Error Budget</span>
             </h3>
             <p className="text-[12px] text-slate-600 mt-0.5">
@@ -268,7 +268,7 @@ export default function AdminDashboard({
           </div>
           <button
             onClick={() => router.push("/ai-dashboard")}
-            className="text-xs font-bold text-[#0D80D8] hover:underline self-start sm:self-auto cursor-pointer flex items-center gap-1"
+            className="text-xs font-bold text-[#111214] hover:underline self-start sm:self-auto cursor-pointer flex items-center gap-1"
           >
             Configure Revenue Rate <ArrowUpRight size={13} />
           </button>
@@ -311,7 +311,7 @@ export default function AdminDashboard({
           <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/80">
             <div
               className={`h-full transition-all duration-500 rounded-full ${
-                rev.sla_burn_rate_pct > 80 ? "bg-rose-500" : rev.sla_burn_rate_pct > 40 ? "bg-amber-500" : "bg-[#0D80D8]"
+                rev.sla_burn_rate_pct > 80 ? "bg-rose-500" : rev.sla_burn_rate_pct > 40 ? "bg-amber-500" : "bg-[#111214]"
               }`}
               style={{ width: `${Math.min(100, Math.max(2, rev.sla_burn_rate_pct))}%` }}
             />
@@ -324,7 +324,7 @@ export default function AdminDashboard({
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-[#0D80D8]/10 text-[#0D80D8]">
+              <div className="p-2 rounded-xl bg-[#111214]/10 text-[#111214]">
                 <Users size={16} />
               </div>
               <div>
@@ -334,7 +334,7 @@ export default function AdminDashboard({
             </div>
             <button
               onClick={() => router.push("/teams")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline cursor-pointer"
             >
               Invite / Manage →
             </button>
@@ -359,7 +359,7 @@ export default function AdminDashboard({
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-[#111214] text-[#D9FF5B]">
+              <div className="p-2 rounded-xl bg-[#111214] text-white">
                 <KeyRound size={16} />
               </div>
               <div>
@@ -369,7 +369,7 @@ export default function AdminDashboard({
             </div>
             <button
               onClick={() => router.push("/settings")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline cursor-pointer"
             >
               Security Settings →
             </button>
@@ -383,7 +383,7 @@ export default function AdminDashboard({
               </div>
               <button
                 onClick={handleCopyKey}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0D80D8] hover:text-[#111214] cursor-pointer shrink-0 ml-2"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111214] hover:text-[#111214] cursor-pointer shrink-0 ml-2"
               >
                 {copiedKey ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                 {copiedKey ? "Copied" : "Copy"}
@@ -451,8 +451,8 @@ export default function AdminDashboard({
               <svg viewBox="0 0 600 160" className="w-full h-full overflow-visible">
                 <defs>
                   <linearGradient id="adminMetricGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0D80D8" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#0D80D8" stopOpacity="0.00" />
+                    <stop offset="0%" stopColor="#111214" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="#111214" stopOpacity="0.00" />
                   </linearGradient>
                 </defs>
                 <line x1="0" y1="40" x2="600" y2="40" stroke="#E2E8F0" strokeDasharray="3 3" />
@@ -465,11 +465,11 @@ export default function AdminDashboard({
                 <path
                   d="M 0 130 Q 50 115 100 120 T 200 95 T 300 105 T 400 70 T 500 85 T 600 60"
                   fill="none"
-                  stroke="#0D80D8"
+                  stroke="#111214"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
-                <circle cx="600" cy="60" r="5" fill="#0D80D8" />
+                <circle cx="600" cy="60" r="5" fill="#111214" />
               </svg>
               <div className="flex justify-between items-center text-[11px] font-mono text-slate-400 mt-2 px-1">
                 <span>00:00</span>
@@ -521,7 +521,7 @@ export default function AdminDashboard({
           </div>
           <button
             onClick={() => router.push("/logs")}
-            className="w-full mt-3 py-2 text-center text-xs font-bold text-[#0D80D8] hover:bg-[#0D80D8]/5 rounded-xl transition-colors cursor-pointer"
+            className="w-full mt-3 py-2 text-center text-xs font-bold text-[#111214] hover:bg-[#111214]/5 rounded-xl transition-colors cursor-pointer"
           >
             View all logs &amp; OTLP traces →
           </button>
@@ -549,7 +549,7 @@ export default function AdminDashboard({
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-white border border-slate-200 text-[#111214] shadow-2xs">
-                    <Icon size={16} className="text-[#0D80D8]" />
+                    <Icon size={16} className="text-[#111214]" />
                   </div>
                   <div>
                     <h4 className="text-[12.5px] font-bold text-[#111214] leading-tight">{svc.name}</h4>

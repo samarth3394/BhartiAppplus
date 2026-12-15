@@ -68,7 +68,7 @@ export default function TesterDashboard({
       : [
           { id: "qa-1", title: "Verified patch #PR-412 on Staging: HTTP 200 OK (18ms)", user: "QA Runner", time: "12 mins ago", statusColor: "bg-emerald-500" },
           { id: "qa-2", title: "Reproduced timeout on /api/v1/export with 5k rows", user: "Playwright E2E", time: "38 mins ago", statusColor: "bg-amber-500" },
-          { id: "qa-3", title: "Smoke suite passed: 42/42 assertions green", user: "CI Pipeline", time: "1 hour ago", statusColor: "bg-[#0D80D8]" },
+          { id: "qa-3", title: "Smoke suite passed: 42/42 assertions green", user: "CI Pipeline", time: "1 hour ago", statusColor: "bg-[#111214]" },
         ];
 
   const kpis = [
@@ -77,7 +77,7 @@ export default function TesterDashboard({
       label: "QA Verification Queue",
       value: String(verificationQueue.length),
       badge: "Ready for QA",
-      badgeClass: "bg-[#0D80D8]/10 text-[#0D80D8] border-[#0D80D8]/25",
+      badgeClass: "bg-[#111214]/10 text-[#111214] border-[#111214]/25",
       detail: `${verificationQueue.filter((b) => b.status === "testing").length} in testing • ${verificationQueue.filter((b) => b.status === "open").length} open`,
     },
     {
@@ -101,7 +101,7 @@ export default function TesterDashboard({
       label: "Test Pass Rate",
       value: "97.6%",
       badge: "Smoke Green",
-      badgeClass: "bg-[#D9FF5B]/60 text-[#111214] border-[#111214]/15",
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
       detail: "42/43 automated checks passing",
     },
   ];
@@ -111,7 +111,7 @@ export default function TesterDashboard({
       {/* QA Quick Actions Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-2xs">
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0D80D8] text-white">
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#111214] text-white">
             QA &amp; VERIFICATION
           </span>
           <span className="text-xs text-slate-600 font-medium">
@@ -127,7 +127,7 @@ export default function TesterDashboard({
           </button>
           <button
             onClick={() => router.push("/bugs")}
-            className="px-3.5 py-1.5 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <PlusCircle size={13} />
             Report New Bug
@@ -143,7 +143,7 @@ export default function TesterDashboard({
             <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#0D80D8]/10 text-[#0D80D8]">
+                  <div className="p-2 rounded-xl bg-[#111214]/10 text-[#111214]">
                     <Icon size={16} />
                   </div>
                   <h3 className="text-[13px] font-bold text-[#111214]">{k.label}</h3>
@@ -169,7 +169,7 @@ export default function TesterDashboard({
             </div>
             <button
               onClick={() => router.push("/bugs")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline flex items-center gap-1 cursor-pointer"
             >
               Verify in Bugs <ArrowUpRight size={13} />
             </button>
@@ -179,7 +179,7 @@ export default function TesterDashboard({
               <div
                 key={b.id}
                 onClick={() => router.push("/bugs")}
-                className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-[#0D80D8]/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
+                className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-[#111214]/40 transition-all flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -191,7 +191,7 @@ export default function TesterDashboard({
                   </div>
                   <p className="text-[13.5px] font-bold text-[#111214] truncate mt-1">{b.title}</p>
                 </div>
-                <span className="text-xs font-bold text-[#0D80D8] shrink-0">Verify →</span>
+                <span className="text-xs font-bold text-[#111214] shrink-0">Verify →</span>
               </div>
             ))}
           </div>

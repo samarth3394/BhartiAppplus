@@ -181,7 +181,7 @@ export default function LogsPage() {
             placeholder="Search logs by error string, route, or stacktrace..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-white border border-slate-200/90 text-[#0A2540] text-[13px] rounded-xl pl-10 pr-3.5 py-2.5 outline-none focus:border-[#0D80D8] focus:ring-2 focus:ring-[#0D80D8]/15 font-medium transition shadow-xs"
+            className="w-full bg-white border border-slate-200/90 text-[#0A2540] text-[13px] rounded-xl pl-10 pr-3.5 py-2.5 outline-none focus:border-[#111214] focus:ring-2 focus:ring-[#111214]/15 font-medium transition shadow-xs"
           />
         </div>
 
@@ -299,7 +299,7 @@ export default function LogsPage() {
                 key={log.id} 
                 onClick={() => setSelectedLog(log)}
                 className={`p-4 cursor-pointer hover:bg-slate-50/70 transition-all ${
-                  selectedLog?.id === log.id ? 'bg-[#0D80D8]/5 border-l-4 border-l-[#0D80D8]' : ''
+                  selectedLog?.id === log.id ? 'bg-[#111214]/5 border-l-4 border-l-[#111214]' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -362,7 +362,7 @@ export default function LogsPage() {
                   <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider block">Stacktrace & Debug Output</span>
                   <button
                     onClick={copyStack}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0D80D8] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111214] hover:underline cursor-pointer"
                   >
                     {copied ? <Check size={12} /> : <Copy size={12} />}
                     {copied ? "Copied" : "Copy Stack"}

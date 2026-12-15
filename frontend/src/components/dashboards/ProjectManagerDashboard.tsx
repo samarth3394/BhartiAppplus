@@ -102,7 +102,7 @@ export default function ProjectManagerDashboard({
       label: "Sprint Completion",
       value: `${completionPct}%`,
       badge: "On Track",
-      badgeClass: "bg-[#D9FF5B]/60 text-[#111214] border-[#111214]/15",
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
       detail: `${resolvedBugs} resolved • ${activeBugs} active items`,
     },
     {
@@ -110,7 +110,7 @@ export default function ProjectManagerDashboard({
       label: "Roadmap Milestones",
       value: String(roadmapList.length),
       badge: "Active Quarter",
-      badgeClass: "bg-[#0D80D8]/10 text-[#0D80D8] border-[#0D80D8]/25",
+      badgeClass: "bg-[#111214]/10 text-[#111214] border-[#111214]/25",
       detail: `${roadmapList.filter((m) => m.status === "completed").length} completed • ${appName}`,
     },
     {
@@ -136,7 +136,7 @@ export default function ProjectManagerDashboard({
       {/* PM Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-2xs">
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0D80D8] text-white">
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#111214] text-white">
             DELIVERY &amp; SPRINT HUB
           </span>
           <span className="text-xs text-slate-600 font-medium">
@@ -152,7 +152,7 @@ export default function ProjectManagerDashboard({
           </button>
           <button
             onClick={() => router.push("/roadmap")}
-            className="px-3.5 py-1.5 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-xs font-bold transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
           >
             Manage Roadmap
           </button>
@@ -167,7 +167,7 @@ export default function ProjectManagerDashboard({
             <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#0D80D8]/10 text-[#0D80D8]">
+                  <div className="p-2 rounded-xl bg-[#111214]/10 text-[#111214]">
                     <Icon size={16} />
                   </div>
                   <h3 className="text-[13px] font-bold text-[#111214]">{k.label}</h3>
@@ -193,7 +193,7 @@ export default function ProjectManagerDashboard({
             </div>
             <button
               onClick={() => router.push("/kanban")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline flex items-center gap-1 cursor-pointer"
             >
               Board <ArrowUpRight size={13} />
             </button>
@@ -202,7 +202,7 @@ export default function ProjectManagerDashboard({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
             {[
               { stage: "Open", count: Math.max(1, Math.round(activeBugs * 0.4)), bar: "bg-slate-400" },
-              { stage: "In Progress", count: Math.max(1, Math.round(activeBugs * 0.35)), bar: "bg-[#0D80D8]" },
+              { stage: "In Progress", count: Math.max(1, Math.round(activeBugs * 0.35)), bar: "bg-[#111214]" },
               { stage: "Testing", count: Math.max(1, Math.round(activeBugs * 0.25)), bar: "bg-amber-500" },
               { stage: "Resolved", count: resolvedBugs, bar: "bg-emerald-500" },
             ].map((col) => (
@@ -222,7 +222,7 @@ export default function ProjectManagerDashboard({
               <span className="font-mono text-[#111214]">{completionPct}%</span>
             </div>
             <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full bg-[#0D80D8] rounded-full transition-all" style={{ width: `${completionPct}%` }} />
+              <div className="h-full bg-[#111214] rounded-full transition-all" style={{ width: `${completionPct}%` }} />
             </div>
           </div>
         </div>
@@ -236,7 +236,7 @@ export default function ProjectManagerDashboard({
             </div>
             <button
               onClick={() => router.push("/roadmap")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline flex items-center gap-1 cursor-pointer"
             >
               Full Roadmap <ArrowUpRight size={13} />
             </button>
@@ -253,7 +253,7 @@ export default function ProjectManagerDashboard({
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${m.status === "completed" ? "bg-emerald-500" : "bg-[#0D80D8]"}`}
+                      className={`h-full rounded-full ${m.status === "completed" ? "bg-emerald-500" : "bg-[#111214]"}`}
                       style={{ width: `${m.progress ?? (m.status === "completed" ? 100 : 60)}%` }}
                     />
                   </div>
@@ -277,7 +277,7 @@ export default function ProjectManagerDashboard({
             </div>
             <button
               onClick={() => router.push("/bugs")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline cursor-pointer"
             >
               Triage All →
             </button>
@@ -294,7 +294,7 @@ export default function ProjectManagerDashboard({
                           ? "bg-rose-50 text-rose-700 border border-rose-200"
                           : b.severity === "high"
                           ? "bg-amber-50 text-amber-700 border border-amber-200"
-                          : "bg-sky-50 text-[#0D80D8] border border-sky-200"
+                          : "bg-sky-50 text-[#111214] border border-sky-200"
                       }`}
                     >
                       {b.severity || "medium"}
@@ -315,7 +315,7 @@ export default function ProjectManagerDashboard({
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)] flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <Users size={16} className="text-[#0D80D8]" />
+              <Users size={16} className="text-[#111214]" />
               <h3 className="text-[15px] font-bold text-[#111214]">Team Workload</h3>
             </div>
             <div className="space-y-4">
@@ -328,7 +328,7 @@ export default function ProjectManagerDashboard({
                     </span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-[#0D80D8] rounded-full" style={{ width: `${w.pct}%` }} />
+                    <div className="h-full bg-[#111214] rounded-full" style={{ width: `${w.pct}%` }} />
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">{w.owner}</p>
                 </div>

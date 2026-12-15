@@ -110,7 +110,7 @@ export default function DeveloperDashboard({
       label: "Assigned / Open Bugs",
       value: String(activeBugs),
       badge: "Engineering Queue",
-      badgeClass: "bg-[#0D80D8]/10 text-[#0D80D8] border-[#0D80D8]/25",
+      badgeClass: "bg-[#111214]/10 text-[#111214] border-[#111214]/25",
       detail: `${stats?.bugs?.severity?.critical ?? 0} critical • ${stats?.bugs?.severity?.high ?? 0} high`,
     },
     {
@@ -134,7 +134,7 @@ export default function DeveloperDashboard({
       label: "Uptime & Latency",
       value: `${latencyMs}ms`,
       badge: `${uptimePct.toFixed(2)}% up`,
-      badgeClass: "bg-[#D9FF5B]/60 text-[#111214] border-[#111214]/15",
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
       detail: `Real-time probe for ${appName}`,
     },
   ];
@@ -144,7 +144,7 @@ export default function DeveloperDashboard({
       {/* Engineering Action Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#111214] text-white rounded-2xl px-5 py-3.5">
         <div className="flex items-center gap-3">
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#D9FF5B] text-[#111214]">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#111214] text-white">
             DEVELOPER WORKBENCH
           </span>
           <span className="text-xs text-slate-300 font-mono">
@@ -166,7 +166,7 @@ export default function DeveloperDashboard({
           </button>
           <button
             onClick={() => router.push("/ai-dashboard")}
-            className="px-3.5 py-1.5 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Sparkles size={13} />
             AI Copilot
@@ -182,7 +182,7 @@ export default function DeveloperDashboard({
             <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#0D80D8]/10 text-[#0D80D8]">
+                  <div className="p-2 rounded-xl bg-[#111214]/10 text-[#111214]">
                     <Icon size={16} />
                   </div>
                   <h3 className="text-[13px] font-bold text-[#111214]">{k.label}</h3>
@@ -207,7 +207,7 @@ export default function DeveloperDashboard({
               <h3 className="text-[15px] font-bold text-[#111214]">Live Server Telemetry</h3>
               <button
                 onClick={() => router.push("/infrastructure")}
-                className="text-xs font-bold text-[#0D80D8] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[#111214] hover:underline flex items-center gap-1 cursor-pointer"
               >
                 Nodes <ArrowUpRight size={13} />
               </button>
@@ -215,7 +215,7 @@ export default function DeveloperDashboard({
 
             <div className="space-y-4">
               {[
-                { label: "CPU Utilization", pct: server.cpu_percent, icon: Cpu, color: "bg-[#0D80D8]" },
+                { label: "CPU Utilization", pct: server.cpu_percent, icon: Cpu, color: "bg-[#111214]" },
                 { label: "Memory (RAM)", pct: server.ram_percent, icon: MemoryStick, color: "bg-indigo-500" },
                 { label: "Disk I/O & Storage", pct: server.disk_percent, icon: HardDrive, color: "bg-emerald-500" },
               ].map((res) => {
@@ -224,7 +224,7 @@ export default function DeveloperDashboard({
                   <div key={res.label} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="inline-flex items-center gap-1.5 font-bold text-[#111214]">
-                        <RIcon size={14} className="text-[#0D80D8]" />
+                        <RIcon size={14} className="text-[#111214]" />
                         {res.label}
                       </span>
                       <span className="font-mono font-extrabold text-[#111214]">{res.pct}%</span>
@@ -250,7 +250,7 @@ export default function DeveloperDashboard({
         <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-[#D9FF5B] text-[#111214]">
+              <div className="p-1.5 rounded-lg bg-[#111214] text-white">
                 <Sparkles size={15} />
               </div>
               <div>
@@ -260,7 +260,7 @@ export default function DeveloperDashboard({
             </div>
             <button
               onClick={() => router.push("/bugs")}
-              className="text-xs font-bold text-[#0D80D8] hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#111214] hover:underline cursor-pointer"
             >
               Open Bug Tracker →
             </button>
@@ -271,7 +271,7 @@ export default function DeveloperDashboard({
               <div
                 key={b.id}
                 onClick={() => router.push("/bugs")}
-                className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-[#0D80D8]/40 transition-all cursor-pointer"
+                className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-[#111214]/40 transition-all cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-2 min-w-0">
@@ -284,14 +284,14 @@ export default function DeveloperDashboard({
                         ? "bg-rose-50 text-rose-700 border border-rose-200"
                         : b.severity === "high"
                         ? "bg-amber-50 text-amber-700 border border-amber-200"
-                        : "bg-sky-50 text-[#0D80D8] border border-sky-200"
+                        : "bg-sky-50 text-[#111214] border border-sky-200"
                     }`}
                   >
                     {b.severity || "medium"}
                   </span>
                 </div>
                 <div className="flex items-start gap-2 mt-2 text-[12px] text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200/70">
-                  <AlertCircle size={14} className="text-[#0D80D8] shrink-0 mt-0.5" />
+                  <AlertCircle size={14} className="text-[#111214] shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-[#111214]">AI Root Cause:</strong>{" "}
                     {b.ai_root_cause || "Correlating stack trace & OTLP spans for patch diff."}

@@ -7,33 +7,56 @@ import { Logo } from "@/components/Logo";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Toaster } from "sonner";
 import { getApiUrl } from "@/lib/api";
-import { 
-    LayoutDashboard, 
-    Bug, 
-    Zap, 
-    Activity, 
-    Settings, 
-    KanbanSquare, 
-    Map, 
-    Wrench,
-    Users,
-    LogOut,
-    Menu,
-    X,
-    Server,
-    ChevronDown,
-    Check,
-    Plus,
-    Folder,
-    Box,
-    User,
-    MessageSquare,
-    ChevronRight,
-    Terminal,
-    Bell,
-    PanelLeftClose,
-    PanelLeftOpen
+import {
+  LayoutDashboard,
+  Bug,
+  Zap,
+  Activity,
+  Settings,
+  KanbanSquare,
+  Map,
+  Wrench,
+  Users,
+  LogOut,
+  Menu,
+  X,
+  Server,
+  ChevronDown,
+  Check,
+  Plus,
+  Folder,
+  Box,
+  MessageSquare,
+  ChevronRight,
+  Terminal,
+  Bell,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldAlert,
+  ArrowLeft,
 } from "lucide-react";
+import {
+  type AppRole,
+  getDefaultRouteForRole,
+  getRoleConfig,
+  isRouteAllowed,
+  normalizeRole,
+} from "@/lib/rbac";
+
+interface AuthUser {
+  id?: string;
+  email: string;
+  full_name: string;
+  avatar_url?: string | null;
+  role?: string;
+}
+
+const DEMO_FALLBACK_USER: AuthUser = {
+  email: "samarth@bhartinexus.com",
+  full_name: "Samarth Choudhar",
+  avatar_url: "/avatars/samarth.png",
+  role: "admin",
+};
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -68,6 +91,47 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
+  const [authUser, setAuthUser] = useState<AuthUser>(DEMO_FALLBACK_USER);
+  const [activeRole, setActiveRole] = useState<AppRole>("admin");
+  const [backendAllowedRoutes, setBackendAllowedRoutes] = useState<string[] | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
+
+  const fetchAuthMe = async () => {
+    try {
+      const meRes = await fetch(getApiUrl("/api/auth/me"), { credentials: "include" });
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        const userPayload = meData.user ?? meData;
+        const resolvedRole = normalizeRole(
+          meData.role ?? userPayload?.role ?? "viewer"
+        );
+        setAuthUser({
+          id: userPayload?.id,
+          email: userPayload?.email || DEMO_FALLBACK_USER.email,
+          full_name: userPayload?.full_name || userPayload?.name || DEMO_FALLBACK_USER.full_name,
+          avatar_url: userPayload?.avatar_url || DEMO_FALLBACK_USER.avatar_url,
+          role: resolvedRole,
+        });
+        setActiveRole(resolvedRole);
+        setBackendAllowedRoutes(
+          Array.isArray(meData.allowed_routes) ? meData.allowed_routes : null
+        );
+      } else {
+        // Graceful fallback if unauthenticated
+        setAuthUser(DEMO_FALLBACK_USER);
+        setActiveRole("admin");
+        setBackendAllowedRoutes(null);
+      }
+    } catch {
+      // Graceful fallback if backend is unreachable
+      setAuthUser(DEMO_FALLBACK_USER);
+      setActiveRole("admin");
+      setBackendAllowedRoutes(null);
+    } finally {
+      setAuthLoaded(true);
+    }
+  };
+
   const fetchData = async () => {
     try {
       const wRes = await fetch(getApiUrl("/api/workspaces"), { credentials: "include" });
@@ -95,6 +159,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   };
 
   useEffect(() => {
+    fetchAuthMe();
     fetchData();
     const interval = setInterval(fetchData, 30000); // poll every 30s
     return () => clearInterval(interval);
@@ -235,8 +300,23 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const currentApp = displayedApps.find(a => a.id === currentAppId) || displayedApps[0];
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId) || { name: "Personal" };
 
+  const roleConfig = getRoleConfig(activeRole);
+  const filteredNavGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        isRouteAllowed(activeRole, item.href, backendAllowedRoutes)
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const routeAllowed =
+    !authLoaded || isRouteAllowed(activeRole, pathname, backendAllowedRoutes);
+  const defaultRoute = getDefaultRouteForRole(activeRole);
+  const settingsAllowed = isRouteAllowed(activeRole, "/settings", backendAllowedRoutes);
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111214] flex font-sans selection:bg-[#0D80D8]/15">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#111214] flex font-['Manrope',sans-serif] selection:bg-[#111214]/10">
       {/* Mobile Menu Toggle */}
       <div className="lg:hidden fixed top-3 right-4 z-50">
         <button 
@@ -253,13 +333,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         w-64 ${isSidebarCollapsed ? "lg:w-[72px]" : "lg:w-64"}
         ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:sticky lg:top-0 shrink-0
       `}>
-        <div className={`py-3.5 flex items-center h-14 border-b border-slate-200/80 bg-white shrink-0 ${isSidebarCollapsed ? "lg:justify-center lg:px-2 px-5 justify-between" : "px-5 justify-between"}`}>
-          <Link href="/" className={`flex items-center gap-2 group ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
-            <Logo className="text-[#111214] group-hover:text-[#0D80D8] transition-colors" slashColor="text-[#0D80D8]" />
+        <div className={`py-3.5 flex items-center h-14 border-b border-slate-100 bg-white shrink-0 ${isSidebarCollapsed ? "lg:justify-center lg:px-2 px-5 justify-between" : "px-5 justify-between"}`}>
+          <Link href="/" className={`flex items-center group ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
+            <span className="font-['Manrope',sans-serif] font-extrabold text-[18px] tracking-tight text-[#111214]">
+              BREXAL
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             {!isSidebarCollapsed && (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#0D80D8]/10 text-[#0D80D8] border border-[#0D80D8]/20 uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200/80 uppercase tracking-wider">
                 CONSOLE
               </span>
             )}
@@ -276,7 +358,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         </div>
         
         <nav className="flex-1 min-h-0 px-3 py-4 space-y-4 overflow-y-auto">
-          {navGroups.map((group, idx) => {
+          {filteredNavGroups.map((group, idx) => {
             const isExpanded = isSidebarCollapsed ? true : expandedGroups[group.title];
             return (
               <div key={idx} className="flex flex-col">
@@ -302,15 +384,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                             flex items-center rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
                             ${isSidebarCollapsed ? "lg:justify-center lg:px-0 lg:py-2.5 justify-between px-3 py-2" : "justify-between px-3 py-2"}
                             ${isActive 
-                              ? "bg-sky-50 text-[#005FB8] font-semibold border border-sky-200/80 shadow-2xs" 
-                              : "text-slate-600 hover:text-[#111214] hover:bg-slate-50 border border-transparent"}
+                              ? "bg-[#111214] text-white font-semibold shadow-2xs" 
+                              : "text-slate-600 hover:text-[#111214] hover:bg-slate-100/70"}
                           `}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon size={16} className={`shrink-0 ${isActive ? "text-[#0D80D8]" : "text-slate-400"}`} />
+                            <Icon size={16} className={`shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
                             <span className={`truncate ${isSidebarCollapsed ? "lg:hidden" : ""}`}>{item.name}</span>
                           </span>
-                          {isActive && <span className={`w-1.5 h-1.5 rounded-full bg-[#0D80D8] shrink-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`} />}
+                          {isActive && <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`} />}
                         </Link>
                       );
                     })}
@@ -325,13 +407,18 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         <div className="p-3 border-t border-slate-200 bg-white shrink-0">
           <div className={`flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 ${isSidebarCollapsed ? "lg:justify-center lg:px-1" : ""}`}>
             <img 
-              src="/avatars/samarth.png" 
-              alt="Samarth Choudhar" 
+              src={authUser.avatar_url || "/avatars/samarth.png"} 
+              alt={authUser.full_name} 
               className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs shrink-0" 
             />
-            <div className={`flex flex-col min-w-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
-              <span className="text-[12px] font-bold text-[#0F172A] truncate">Samarth Choudhar</span>
-              <span className="text-[10px] text-slate-500 font-mono truncate">samarth@bhartinexus.com</span>
+            <div className={`flex flex-col min-w-0 flex-1 ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[12px] font-bold text-[#0F172A] truncate">{authUser.full_name}</span>
+                <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider shrink-0 ${roleConfig.colors.pillClass}`}>
+                  {roleConfig.shortLabel}
+                </span>
+              </div>
+              <span className="text-[10px] text-slate-500 font-mono truncate">{authUser.email}</span>
             </div>
           </div>
           <button
@@ -383,7 +470,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         className="w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md"
                       >
                         <span className="flex items-center gap-2 text-[#0F172A]"><Folder size={12} className="text-slate-400"/> Personal</span>
-                        {!currentWorkspaceId && <Check size={12} className="text-[#0D80D8]" />}
+                        {!currentWorkspaceId && <Check size={12} className="text-[#111214]" />}
                       </button>
                       {workspaces.map(w => (
                         <button
@@ -392,7 +479,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           className="w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md"
                         >
                           <span className="flex items-center gap-2 text-[#0F172A]"><Folder size={12} className="text-slate-400"/> {w.name}</span>
-                          {w.id === currentWorkspaceId && <Check size={12} className="text-[#0D80D8]" />}
+                          {w.id === currentWorkspaceId && <Check size={12} className="text-[#111214]" />}
                         </button>
                       ))}
                     </div>
@@ -410,9 +497,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           className={`w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md ${app.id === (currentApp?.id) ? 'bg-slate-50 font-semibold text-[#0F172A]' : 'text-slate-700'}`}
                         >
                           <span className="flex items-center gap-2">
-                            <Box size={13} className={app.id === (currentApp?.id) ? 'text-[#0D80D8]' : 'text-slate-400'} /> {app.name}
+                            <Box size={13} className={app.id === (currentApp?.id) ? 'text-[#111214]' : 'text-slate-400'} /> {app.name}
                           </span>
-                          {app.id === (currentApp?.id) && <Check size={13} className="text-[#0D80D8]" />}
+                          {app.id === (currentApp?.id) && <Check size={13} className="text-[#111214]" />}
                         </button>
                       ))}
                     </div>
@@ -423,6 +510,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
+                {/* Active Role Badge in Topbar */}
+                <div
+                  title={roleConfig.description}
+                  className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide ${roleConfig.colors.pillClass}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${roleConfig.colors.dotClass}`} />
+                  <span>{roleConfig.label}</span>
+                </div>
+
                 {/* Command Palette Trigger Pill */}
                 <button
                   type="button"
@@ -447,7 +543,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   >
                     <Bell size={15} className="text-slate-600" />
                     {notifications.filter(n => !n.is_read).length > 0 && (
-                      <span className="absolute top-1 right-1 w-2 h-2 bg-[#0D80D8] rounded-full ring-2 ring-white"></span>
+                      <span className="absolute top-1 right-1 w-2 h-2 bg-[#111214] rounded-full ring-2 ring-white"></span>
                     )}
                   </button>
                   {isNotificationsOpen && (
@@ -457,7 +553,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                           <span className="text-xs font-semibold text-[#0F172A]">Notifications</span>
                           {notifications.some(n => !n.is_read) && (
-                            <button onClick={markAllNotificationsAsRead} className="text-[10px] text-[#0D80D8] hover:underline font-medium">Mark all read</button>
+                            <button onClick={markAllNotificationsAsRead} className="text-[10px] text-[#111214] hover:underline font-medium">Mark all read</button>
                           )}
                         </div>
                         <div className="overflow-y-auto flex-1 p-2 space-y-1">
@@ -470,7 +566,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                                 onClick={() => markNotificationAsRead(notif.id)}
                                 className={`p-3 rounded-lg cursor-pointer transition-colors flex gap-3 ${notif.is_read ? 'opacity-60 hover:bg-slate-50' : 'bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60'}`}
                               >
-                                {!notif.is_read && <div className="w-1.5 h-1.5 rounded-full bg-[#0D80D8] shrink-0 mt-1.5"></div>}
+                                {!notif.is_read && <div className="w-1.5 h-1.5 rounded-full bg-[#111214] shrink-0 mt-1.5"></div>}
                                 <div className={notif.is_read ? 'ml-4' : ''}>
                                   <div className="text-[13px] text-[#0F172A] font-semibold mb-1 leading-tight">{notif.title}</div>
                                   <div className="text-[11px] text-slate-600 leading-snug">{notif.message}</div>
@@ -485,18 +581,55 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   )}
                 </div>
 
-                <Link href="/settings" title="Account settings" className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:border-slate-300 transition-all cursor-pointer overflow-hidden shadow-xs ring-1 ring-slate-900/5">
-                    <img 
-                      src="/avatars/samarth.png" 
-                      alt="Profile" 
-                      className="w-full h-full object-cover" 
-                    />
+                <Link
+                  href={settingsAllowed ? "/settings" : defaultRoute}
+                  title={`${authUser.full_name} (${roleConfig.label})`}
+                  className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition-all cursor-pointer shadow-xs"
+                >
+                  <img
+                    src={authUser.avatar_url || "/avatars/samarth.png"}
+                    alt={authUser.full_name}
+                    className="w-6 h-6 rounded-full object-cover border border-slate-200"
+                  />
+                  <span className="hidden lg:inline text-[12px] font-semibold text-[#111214] max-w-[120px] truncate">
+                    {authUser.full_name}
+                  </span>
                 </Link>
             </div>
         </header>
 
         <div className="flex-1 overflow-y-auto bg-[#F8FAFC] p-4 sm:p-6 lg:p-8 relative">
-          {children}
+          {routeAllowed ? (
+            children
+          ) : (
+            <div className="min-h-[70vh] flex items-center justify-center p-4">
+              <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 shadow-sm text-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#111214] text-white flex items-center justify-center mx-auto mb-5 shadow-xs">
+                  <ShieldAlert size={24} />
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold mb-3 border border-[#111214]/25 bg-[#111214]/10 text-[#111214]">
+                  ACCESS RESTRICTED
+                </div>
+                <h1 className="text-xl font-bold text-[#111214] mb-2">
+                  Permission Required
+                </h1>
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                  Your active role{" "}
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${roleConfig.colors.pillClass}`}>
+                    {roleConfig.label}
+                  </span>{" "}
+                  does not have access to <span className="font-mono text-xs text-[#111214] bg-slate-100 px-1.5 py-0.5 rounded">{pathname}</span>.
+                </p>
+                <Link
+                  href={defaultRoute}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#111214] hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
+                >
+                  <ArrowLeft size={16} />
+                  Return to Dashboard
+                </Link>
+              </div>
+            </div>
+          )}
 
           {/* Premium UI Components */}
           <CommandPalette />
@@ -518,7 +651,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   placeholder="Workspace Name"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#0D80D8] text-sm placeholder:text-slate-400"
+                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#111214] text-sm placeholder:text-slate-400"
                   autoFocus
                 />
                 <div className="flex justify-end gap-2">
@@ -538,7 +671,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   placeholder="App Name"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-3 outline-none focus:border-[#0D80D8] text-sm placeholder:text-slate-400"
+                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-3 outline-none focus:border-[#111214] text-sm placeholder:text-slate-400"
                   autoFocus
                 />
                 <input 
@@ -546,7 +679,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   placeholder="URL (Optional)"
                   value={newUrl}
                   onChange={e => setNewUrl(e.target.value)}
-                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#0D80D8] text-sm placeholder:text-slate-400"
+                  className="w-full bg-white border border-slate-200 text-[#0F172A] rounded-lg py-2 px-3 mb-5 outline-none focus:border-[#111214] text-sm placeholder:text-slate-400"
                 />
                 <div className="flex justify-end gap-2">
                   <button onClick={() => { setShowAppModal(false); setNewUrl(""); }} className="px-3 py-1.5 text-[13px] text-slate-600 hover:text-slate-900 transition">Cancel</button>
