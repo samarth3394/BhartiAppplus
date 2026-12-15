@@ -136,7 +136,7 @@ export const ROLE_META: Record<
     label: "QA Tester",
     shortLabel: "Tester",
     tagline: "QA verification queue, uptime & failure alerts, reproduction logs, and bug reporting.",
-    badgeClass: "bg-sky-50 text-[#0D80D8] border-sky-200",
+    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
     accentBg: "bg-[#0D80D8]",
     accentText: "text-white",
   },

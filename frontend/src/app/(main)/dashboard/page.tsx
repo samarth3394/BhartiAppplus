@@ -31,7 +31,7 @@ function capabilityBadge(cap: AccessCapability) {
     case "QA":
       return "bg-slate-100 text-[#111214] border-slate-200";
     case "View":
-      return "bg-sky-50 text-sky-700 border-sky-200";
+      return "bg-slate-100 text-slate-700 border-slate-200";
     default:
       return "bg-slate-100 text-slate-400 border-slate-200";
   }

@@ -316,7 +316,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const settingsAllowed = isRouteAllowed(activeRole, "/settings", backendAllowedRoutes);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111214] flex font-['Manrope',sans-serif] selection:bg-[#111214]/10">
+    <div className="min-h-screen bg-white text-[#111214] flex font-['Manrope',sans-serif] selection:bg-slate-200/60">
       {/* Mobile Menu Toggle */}
       <div className="lg:hidden fixed top-3 right-4 z-50">
         <button 
@@ -329,7 +329,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 h-screen bg-white text-[#111214] border-r border-slate-200/80 flex flex-col transition-all duration-300 ease-in-out shadow-[1px_0_8px_rgba(0,0,0,0.02)]
+        fixed inset-y-0 left-0 z-40 h-screen bg-white text-[#111214] border-r border-slate-100 flex flex-col transition-all duration-300 ease-in-out
         w-64 ${isSidebarCollapsed ? "lg:w-[72px]" : "lg:w-64"}
         ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:sticky lg:top-0 shrink-0
       `}>
@@ -384,15 +384,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                             flex items-center rounded-xl text-[13px] font-medium transition-all duration-150 whitespace-nowrap overflow-hidden
                             ${isSidebarCollapsed ? "lg:justify-center lg:px-0 lg:py-2.5 justify-between px-3 py-2" : "justify-between px-3 py-2"}
                             ${isActive 
-                              ? "bg-[#111214] text-white font-semibold shadow-2xs" 
-                              : "text-slate-600 hover:text-[#111214] hover:bg-slate-100/70"}
+                              ? "bg-slate-100 text-[#111214] font-semibold" 
+                              : "text-slate-500 hover:text-[#111214] hover:bg-slate-50"}
                           `}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon size={16} className={`shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                            <Icon size={16} className={`shrink-0 ${isActive ? "text-[#111214]" : "text-slate-400"}`} />
                             <span className={`truncate ${isSidebarCollapsed ? "lg:hidden" : ""}`}>{item.name}</span>
                           </span>
-                          {isActive && <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`} />}
+                          {isActive && <span className={`w-1.5 h-1.5 rounded-full bg-[#111214] shrink-0 ${isSidebarCollapsed ? "lg:hidden" : ""}`} />}
                         </Link>
                       );
                     })}
@@ -433,9 +433,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F8FAFC]">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-white">
         {/* Top Header */}
-        <header className="h-14 border-b border-slate-200 bg-white/95 backdrop-blur-md flex items-center justify-between px-4 sm:px-6 relative z-30 shadow-xs">
+        <header className="h-14 border-b border-slate-100 bg-white flex items-center justify-between px-4 sm:px-6 relative z-30">
             
             {/* App Switcher Dropdown */}
             <div className="relative">
