@@ -103,8 +103,8 @@ export default function AdminDashboard({
       badge: healthScore >= 90 ? "Optimal" : "Attention",
       badgeColor:
         healthScore >= 90
-          ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-          : "text-amber-700 bg-amber-50 border-amber-200",
+          ? "text-slate-600 bg-slate-100 border-slate-200"
+          : "text-slate-600 bg-slate-100 border-slate-200",
       iconColor: "text-[#111214] bg-[#111214]/10",
       detail: `${otlp.spans} OTLP spans • ${otlp.metrics} OTLP metrics`,
     },
@@ -117,8 +117,8 @@ export default function AdminDashboard({
       badgeColor:
         activeBugs === 0
           ? "text-[#111214] bg-[#111214]/10 border-[#111214]/25"
-          : "text-rose-700 bg-rose-50 border-rose-200",
-      iconColor: "text-rose-600 bg-rose-50",
+          : "text-slate-600 bg-slate-100 border-slate-200",
+      iconColor: "text-[#111214] bg-slate-100",
       detail: `${criticalBugs} Critical • ${highBugs} High Priority`,
     },
     {
@@ -128,9 +128,9 @@ export default function AdminDashboard({
       suffix: "%",
       badge: isUp ? "Operational" : "Incident",
       badgeColor: isUp
-        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-        : "text-rose-700 bg-rose-50 border-rose-200",
-      iconColor: "text-emerald-600 bg-emerald-50",
+        ? "text-slate-600 bg-slate-100 border-slate-200"
+        : "text-slate-600 bg-slate-100 border-slate-200",
+      iconColor: "text-[#111214] bg-slate-100",
       detail: `Target SLA ${rev.sla_target_pct}% (${rev.sla_remaining_minutes.toFixed(1)}m left)`,
     },
     {
@@ -142,8 +142,8 @@ export default function AdminDashboard({
       badgeColor:
         rev.active_revenue_at_risk_per_hour === 0
           ? "text-[#111214] bg-[#D9FF5B]/60 border-[#111214]/15"
-          : "text-amber-700 bg-amber-50 border-amber-200",
-      iconColor: "text-[#111214] bg-emerald-50",
+          : "text-slate-600 bg-slate-100 border-slate-200",
+      iconColor: "text-[#111214] bg-slate-100",
       detail: `30d downtime cost: ${formatMoney(rev.revenue_lost_30d, rev.currency)} (${totalTasks} tasks)`,
     },
   ];
@@ -154,7 +154,7 @@ export default function AdminDashboard({
       title: "Autonomous Remediation: Scaled worker pool to absorb traffic spike",
       user: "Brexal AI Copilot",
       time: "10 mins ago",
-      statusColor: "bg-emerald-500",
+      statusColor: "bg-slate-1000",
     },
     {
       id: "act-2",
@@ -168,7 +168,7 @@ export default function AdminDashboard({
       title: "SLA Error Budget check completed: 92.8% remaining for 30-day window",
       user: "Revenue Observability",
       time: "2 hours ago",
-      statusColor: "bg-emerald-500",
+      statusColor: "bg-slate-1000",
     },
   ];
 
@@ -283,7 +283,7 @@ export default function AdminDashboard({
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
             <div className="text-[10.5px] font-mono uppercase text-slate-500 font-bold">Open Bug Exposure</div>
-            <div className="text-lg font-extrabold text-amber-700 font-mono mt-0.5">
+            <div className="text-lg font-extrabold text-[#111214] font-mono mt-0.5">
               {formatMoney(rev.open_bug_exposure_per_hour, rev.currency)}/hr
             </div>
           </div>
@@ -295,7 +295,7 @@ export default function AdminDashboard({
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
             <div className="text-[10.5px] font-mono uppercase text-slate-500 font-bold">SLA Burn Rate (30d)</div>
-            <div className={`text-lg font-extrabold font-mono mt-0.5 ${rev.sla_burn_rate_pct > 80 ? "text-rose-600" : "text-emerald-600"}`}>
+            <div className={`text-lg font-extrabold font-mono mt-0.5 ${rev.sla_burn_rate_pct > 80 ? "text-[#111214]" : "text-[#111214]"}`}>
               {rev.sla_burn_rate_pct.toFixed(1)}%
             </div>
           </div>
@@ -311,7 +311,7 @@ export default function AdminDashboard({
           <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/80">
             <div
               className={`h-full transition-all duration-500 rounded-full ${
-                rev.sla_burn_rate_pct > 80 ? "bg-rose-500" : rev.sla_burn_rate_pct > 40 ? "bg-amber-500" : "bg-[#111214]"
+                rev.sla_burn_rate_pct > 80 ? "bg-slate-1000" : rev.sla_burn_rate_pct > 40 ? "bg-slate-1000" : "bg-[#111214]"
               }`}
               style={{ width: `${Math.min(100, Math.max(2, rev.sla_burn_rate_pct))}%` }}
             />
@@ -385,16 +385,16 @@ export default function AdminDashboard({
                 onClick={handleCopyKey}
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111214] hover:text-[#111214] cursor-pointer shrink-0 ml-2"
               >
-                {copiedKey ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                {copiedKey ? <Check size={13} className="text-[#111214]" /> : <Copy size={13} />}
                 {copiedKey ? "Copied" : "Copy"}
               </button>
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 px-1">
               <span className="inline-flex items-center gap-1.5 font-semibold">
-                <ShieldCheck size={14} className="text-emerald-600" />
+                <ShieldCheck size={14} className="text-[#111214]" />
                 TLS Certificate valid ({sslDays}d remaining)
               </span>
-              <span className="font-mono text-[11px] text-emerald-700 font-bold">RBAC Enforced</span>
+              <span className="font-mono text-[11px] text-[#111214] font-bold">RBAC Enforced</span>
             </div>
           </div>
         </div>
@@ -441,7 +441,7 @@ export default function AdminDashboard({
               </div>
               <div>
                 <span className="text-[10px] uppercase font-mono font-bold text-slate-400 tracking-wider">Error Spans</span>
-                <p className={`text-base font-extrabold font-mono mt-0.5 ${otlp.error_spans > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                <p className={`text-base font-extrabold font-mono mt-0.5 ${otlp.error_spans > 0 ? "text-[#111214]" : "text-[#111214]"}`}>
                   {otlp.error_spans}
                 </p>
               </div>
@@ -485,7 +485,7 @@ export default function AdminDashboard({
 
           <div className="flex items-center justify-between pt-4 mt-2 border-t border-slate-100 text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-slate-1000 animate-pulse" />
               <span className="font-semibold text-slate-700">Telemetry &amp; OTLP ingest endpoints active</span>
             </div>
             <span className="font-mono text-[11px]">/v1/metrics • /v1/traces • /v1/logs</span>
@@ -535,8 +535,8 @@ export default function AdminDashboard({
             <h3 className="text-[15px] font-bold text-[#111214]">Platform Telemetry &amp; Automation Endpoints</h3>
             <p className="text-[12px] text-slate-600">Live OTLP/HTTP endpoints, AI patch engine, and financial SLA monitors</p>
           </div>
-          <span className="text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 self-start sm:self-auto">
-            <CheckCircle2 size={13} className="text-emerald-600" /> All Subsystems Ready
+          <span className="text-[11.5px] font-semibold text-[#111214] bg-slate-100 border border-emerald-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 self-start sm:self-auto">
+            <CheckCircle2 size={13} className="text-[#111214]" /> All Subsystems Ready
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -553,7 +553,7 @@ export default function AdminDashboard({
                   </div>
                   <div>
                     <h4 className="text-[12.5px] font-bold text-[#111214] leading-tight">{svc.name}</h4>
-                    <span className="text-[11px] text-emerald-600 font-semibold">{svc.status}</span>
+                    <span className="text-[11px] text-[#111214] font-semibold">{svc.status}</span>
                   </div>
                 </div>
                 <div className="text-right">

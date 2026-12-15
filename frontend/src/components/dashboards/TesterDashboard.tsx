@@ -66,8 +66,8 @@ export default function TesterDashboard({
     activities.length > 0
       ? activities.slice(0, 4)
       : [
-          { id: "qa-1", title: "Verified patch #PR-412 on Staging: HTTP 200 OK (18ms)", user: "QA Runner", time: "12 mins ago", statusColor: "bg-emerald-500" },
-          { id: "qa-2", title: "Reproduced timeout on /api/v1/export with 5k rows", user: "Playwright E2E", time: "38 mins ago", statusColor: "bg-amber-500" },
+          { id: "qa-1", title: "Verified patch #PR-412 on Staging: HTTP 200 OK (18ms)", user: "QA Runner", time: "12 mins ago", statusColor: "bg-slate-1000" },
+          { id: "qa-2", title: "Reproduced timeout on /api/v1/export with 5k rows", user: "Playwright E2E", time: "38 mins ago", statusColor: "bg-slate-1000" },
           { id: "qa-3", title: "Smoke suite passed: 42/42 assertions green", user: "CI Pipeline", time: "1 hour ago", statusColor: "bg-[#111214]" },
         ];
 
@@ -85,7 +85,7 @@ export default function TesterDashboard({
       label: "Uptime Status (24h)",
       value: `${uptimePct.toFixed(2)}%`,
       badge: isUp ? "Operational" : "Failing",
-      badgeClass: isUp ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200",
+      badgeClass: isUp ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-slate-100 text-slate-600 border-slate-200",
       detail: `${activeIncidents} active incident(s) on ${appName}`,
     },
     {
@@ -93,7 +93,7 @@ export default function TesterDashboard({
       label: "Active Bugs",
       value: String(stats?.bugs?.active ?? 4),
       badge: "Tracked",
-      badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: `${stats?.bugs?.resolved ?? 9} resolved this cycle`,
     },
     {
@@ -101,7 +101,7 @@ export default function TesterDashboard({
       label: "Test Pass Rate",
       value: "97.6%",
       badge: "Smoke Green",
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: "42/43 automated checks passing",
     },
   ];
@@ -184,7 +184,7 @@ export default function TesterDashboard({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-mono font-bold text-slate-400">{b.id}</span>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase">
                       {b.status || "testing"}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">{b.environment || "Staging"}</span>
@@ -202,8 +202,8 @@ export default function TesterDashboard({
           <div>
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
               <h3 className="text-[15px] font-bold text-[#111214]">Test &amp; Repro Logs</h3>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                {isUp ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} className="text-rose-600" />}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111214]">
+                {isUp ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} className="text-[#111214]" />}
                 {isUp ? "Probes OK" : "Failure"}
               </span>
             </div>

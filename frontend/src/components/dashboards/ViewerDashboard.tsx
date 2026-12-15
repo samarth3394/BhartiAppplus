@@ -70,8 +70,8 @@ export default function ViewerDashboard({
             • Live reliability &amp; roadmap summary for {appName}
           </span>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-1000" />
           {isUp ? "All Systems Operational" : "Degraded Performance"}
         </span>
       </div>
@@ -86,7 +86,7 @@ export default function ViewerDashboard({
               </div>
               <h3 className="text-[13px] font-bold text-[#111214]">Health Score</h3>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
               {healthScore >= 90 ? "Optimal" : "Stable"}
             </span>
           </div>
@@ -100,12 +100,12 @@ export default function ViewerDashboard({
         <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+              <div className="p-2 rounded-xl bg-slate-100 text-[#111214]">
                 <Zap size={16} />
               </div>
               <h3 className="text-[13px] font-bold text-[#111214]">24h Uptime</h3>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
               SLA {rev.sla_target_pct}%
             </span>
           </div>
@@ -155,7 +155,7 @@ export default function ViewerDashboard({
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${m.status === "completed" ? "bg-emerald-500" : "bg-[#111214]"}`}
+                      className={`h-full rounded-full ${m.status === "completed" ? "bg-slate-1000" : "bg-[#111214]"}`}
                       style={{ width: `${m.progress ?? (m.status === "completed" ? 100 : 60)}%` }}
                     />
                   </div>
@@ -181,8 +181,8 @@ export default function ViewerDashboard({
               ].map((svc) => (
                 <div key={svc.name} className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
                   <span className="text-[13px] font-semibold text-[#111214]">{svc.name}</span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 size={14} className="text-emerald-600" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111214]">
+                    <CheckCircle2 size={14} className="text-[#111214]" />
                     {svc.status}
                   </span>
                 </div>

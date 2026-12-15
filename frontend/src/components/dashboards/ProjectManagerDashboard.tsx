@@ -102,7 +102,7 @@ export default function ProjectManagerDashboard({
       label: "Sprint Completion",
       value: `${completionPct}%`,
       badge: "On Track",
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: `${resolvedBugs} resolved • ${activeBugs} active items`,
     },
     {
@@ -118,7 +118,7 @@ export default function ProjectManagerDashboard({
       label: "Triage Queue",
       value: String(triageQueue.length),
       badge: triageQueue.some((b) => b.severity === "critical") ? "Needs Triage" : "Balanced",
-      badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: `${stats?.bugs?.severity?.critical ?? 0} critical • ${stats?.bugs?.severity?.high ?? 0} high`,
     },
     {
@@ -126,7 +126,7 @@ export default function ProjectManagerDashboard({
       label: "SLA Compliance",
       value: `${uptimePct.toFixed(2)}%`,
       badge: `Target ${rev.sla_target_pct}%`,
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: `Health ${healthScore}/100 • ${rev.sla_remaining_minutes.toFixed(1)}m budget left`,
     },
   ];
@@ -203,8 +203,8 @@ export default function ProjectManagerDashboard({
             {[
               { stage: "Open", count: Math.max(1, Math.round(activeBugs * 0.4)), bar: "bg-slate-400" },
               { stage: "In Progress", count: Math.max(1, Math.round(activeBugs * 0.35)), bar: "bg-[#111214]" },
-              { stage: "Testing", count: Math.max(1, Math.round(activeBugs * 0.25)), bar: "bg-amber-500" },
-              { stage: "Resolved", count: resolvedBugs, bar: "bg-emerald-500" },
+              { stage: "Testing", count: Math.max(1, Math.round(activeBugs * 0.25)), bar: "bg-slate-1000" },
+              { stage: "Resolved", count: resolvedBugs, bar: "bg-slate-1000" },
             ].map((col) => (
               <div key={col.stage} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
                 <div className="flex items-center justify-between">
@@ -253,7 +253,7 @@ export default function ProjectManagerDashboard({
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${m.status === "completed" ? "bg-emerald-500" : "bg-[#111214]"}`}
+                      className={`h-full rounded-full ${m.status === "completed" ? "bg-slate-1000" : "bg-[#111214]"}`}
                       style={{ width: `${m.progress ?? (m.status === "completed" ? 100 : 60)}%` }}
                     />
                   </div>
@@ -291,10 +291,10 @@ export default function ProjectManagerDashboard({
                     <span
                       className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase ${
                         b.severity === "critical"
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
+                          ? "bg-slate-100 text-slate-600 border border-slate-200"
                           : b.severity === "high"
-                          ? "bg-amber-50 text-amber-700 border border-amber-200"
-                          : "bg-sky-50 text-[#111214] border border-sky-200"
+                          ? "bg-slate-100 text-slate-600 border border-slate-200"
+                          : "bg-slate-100 text-[#111214] border border-sky-200"
                       }`}
                     >
                       {b.severity || "medium"}
@@ -336,7 +336,7 @@ export default function ProjectManagerDashboard({
             </div>
           </div>
           <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#111214]">
               <CheckCircle2 size={14} /> SLA {rev.sla_target_pct}% Compliant
             </span>
             <span className="inline-flex items-center gap-1 font-mono text-slate-500">

@@ -118,7 +118,7 @@ export default function DeveloperDashboard({
       label: "Host CPU Load",
       value: `${server.cpu_percent}%`,
       badge: server.cpu_percent < 75 ? "Healthy" : "Elevated",
-      badgeClass: server.cpu_percent < 75 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200",
+      badgeClass: server.cpu_percent < 75 ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-slate-100 text-slate-600 border-slate-200",
       detail: `RAM ${server.ram_percent}% • Disk ${server.disk_percent}%`,
     },
     {
@@ -126,7 +126,7 @@ export default function DeveloperDashboard({
       label: "OTLP Error Spans",
       value: String(otlp.error_spans),
       badge: `${otlp.spans} spans`,
-      badgeClass: otlp.error_spans === 0 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200",
+      badgeClass: otlp.error_spans === 0 ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-slate-100 text-slate-600 border-slate-200",
       detail: `${otlp.metrics} OTLP metric points ingested`,
     },
     {
@@ -134,7 +134,7 @@ export default function DeveloperDashboard({
       label: "Uptime & Latency",
       value: `${latencyMs}ms`,
       badge: `${uptimePct.toFixed(2)}% up`,
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: `Real-time probe for ${appName}`,
     },
   ];
@@ -216,8 +216,8 @@ export default function DeveloperDashboard({
             <div className="space-y-4">
               {[
                 { label: "CPU Utilization", pct: server.cpu_percent, icon: Cpu, color: "bg-[#111214]" },
-                { label: "Memory (RAM)", pct: server.ram_percent, icon: MemoryStick, color: "bg-indigo-500" },
-                { label: "Disk I/O & Storage", pct: server.disk_percent, icon: HardDrive, color: "bg-emerald-500" },
+                { label: "Memory (RAM)", pct: server.ram_percent, icon: MemoryStick, color: "bg-slate-1000" },
+                { label: "Disk I/O & Storage", pct: server.disk_percent, icon: HardDrive, color: "bg-slate-1000" },
               ].map((res) => {
                 const RIcon = res.icon;
                 return (
@@ -281,10 +281,10 @@ export default function DeveloperDashboard({
                   <span
                     className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase shrink-0 ${
                       b.severity === "critical"
-                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                        ? "bg-slate-100 text-slate-600 border border-slate-200"
                         : b.severity === "high"
-                        ? "bg-amber-50 text-amber-700 border border-amber-200"
-                        : "bg-sky-50 text-[#111214] border border-sky-200"
+                        ? "bg-slate-100 text-slate-600 border border-slate-200"
+                        : "bg-slate-100 text-[#111214] border border-sky-200"
                     }`}
                   >
                     {b.severity || "medium"}
