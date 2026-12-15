@@ -97,19 +97,13 @@ function HeroSection() {
           BREXAL unifies live server telemetry, 5-minute uptime checks, bug tracking, and AI root-cause analysis in one clean workspace.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-[300px] sm:max-w-none mx-auto mb-8 sm:mb-10">
+        <div className="flex items-center justify-center mb-8 sm:mb-10">
           <Link
             href="/register"
-            className="px-6 py-3.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-sm font-semibold transition-all flex items-center justify-center gap-2"
+            className="px-7 py-3.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-sm font-semibold transition-all flex items-center justify-center gap-2"
           >
             <span>Start free trial</span>
             <ArrowRight size={15} />
-          </Link>
-          <Link
-            href="/dashboard"
-            className="px-6 py-3.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-[#111214] text-sm font-semibold transition-all flex items-center justify-center"
-          >
-            Open live console
           </Link>
         </div>
 
