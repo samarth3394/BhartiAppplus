@@ -1,543 +1,199 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
+  ArrowRight,
   ArrowUpRight,
-  BarChart2,
   Bug,
   Check,
-  ChevronDown,
   Cpu,
   GitBranch,
   Layers,
-  Lightbulb,
+  Map,
   Menu,
-  MessageSquare,
   Minus,
   Plus,
   Server,
-  ShieldCheck,
   Sparkles,
-  Star,
   Terminal,
-  TrendingUp,
-  Users,
-  Workflow,
   X,
   Zap,
-  Activity,
-  Map,
-  Kanban,
-  Wrench,
 } from "lucide-react";
 
 /* ═══════════════════════════════════════════════════════════════
-   HERO CARDS SHOWCASE (MOBILE AUTO-SCROLL + DESKTOP 3D ARC)
+   1. NAVBAR (CLEAN WHITE GLASS + STRIPE VIOLET ACCENT)
    ═══════════════════════════════════════════════════════════════ */
-type HeroCardId = "uptime" | "telemetry" | "ai" | "chart" | "observability" | "connect" | "events";
-
-const HERO_CARD_CONFIGS: { id: HeroCardId; desktopClass: string; desktopTransform: string }[] = [
-  {
-    id: "uptime",
-    desktopClass: "hidden lg:flex w-[145px] h-[155px]",
-    desktopTransform: "rotateY(22deg) translateY(-16px)",
-  },
-  {
-    id: "telemetry",
-    desktopClass: "hidden sm:flex w-[165px] h-[160px]",
-    desktopTransform: "rotateY(14deg) translateY(-6px)",
-  },
-  {
-    id: "ai",
-    desktopClass: "flex w-[165px] sm:w-[175px] h-[168px]",
-    desktopTransform: "rotateY(7deg) translateY(4px)",
-  },
-  {
-    id: "chart",
-    desktopClass: "flex w-[175px] sm:w-[190px] h-[174px]",
-    desktopTransform: "rotateY(2deg) translateY(8px)",
-  },
-  {
-    id: "observability",
-    desktopClass: "flex w-[185px] sm:w-[200px] h-[176px]",
-    desktopTransform: "translateY(8px)",
-  },
-  {
-    id: "connect",
-    desktopClass: "hidden sm:flex w-[170px] h-[168px]",
-    desktopTransform: "rotateY(-7deg) translateY(4px)",
-  },
-  {
-    id: "events",
-    desktopClass: "hidden md:flex w-[165px] h-[160px]",
-    desktopTransform: "rotateY(-14deg) translateY(-6px)",
-  },
-];
-
-function HeroCardItem({
-  id,
-  className = "",
-  style,
-}: {
-  id: HeroCardId;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  switch (id) {
-    case "uptime":
-      return (
-        <div
-          className={`flex-col justify-between rounded-2xl bg-white/95 text-[#111214] p-3.5 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Uptime SLA</div>
-          <div>
-            <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#111214]">99.98%</div>
-            <div className="mt-2 flex items-end gap-1 h-7">
-              {[60, 75, 70, 90, 85, 100, 95].map((h, idx) => (
-                <span key={idx} className="flex-1 rounded-sm bg-[#0D80D8]/80" style={{ height: `${h}%` }} />
-              ))}
-            </div>
-          </div>
-        </div>
-      );
-    case "telemetry":
-      return (
-        <div
-          className={`flex-col justify-between rounded-2xl bg-white text-[#111214] p-4 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#111214]">18ms p95</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          </div>
-          <div className="space-y-2 text-[10.5px]">
-            <div className="flex justify-between text-slate-500">
-              <span>CPU Load</span>
-              <span className="font-mono font-semibold text-[#111214]">24%</span>
-            </div>
-            <div className="flex justify-between text-slate-500">
-              <span>Memory</span>
-              <span className="font-mono font-semibold text-[#111214]">42%</span>
-            </div>
-            <div className="flex justify-between text-slate-500">
-              <span>Open Bugs</span>
-              <span className="font-mono font-semibold text-[#0D80D8]">3</span>
-            </div>
-          </div>
-        </div>
-      );
-    case "ai":
-      return (
-        <div
-          className={`flex-col justify-between rounded-2xl bg-gradient-to-br from-[#0B4A8B] to-[#0D80D8] text-white p-4 shadow-[0_20px_44px_rgba(0,40,90,0.22)] border border-white/20 shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/15 w-fit text-[10px] font-medium">
-            <Sparkles size={11} className="text-[#D9FF5B]" />
-            <span>AI Copilot</span>
-          </div>
-          <div>
-            <div className="text-[11px] text-white/75 mb-1">Root cause in</div>
-            <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#D9FF5B]">&lt; 90s</div>
-            <div className="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-white/85">
-              <span>Auto-triaged</span>
-              <span className="font-mono">OK</span>
-            </div>
-          </div>
-        </div>
-      );
-    case "chart":
-      return (
-        <div
-          className={`flex-col justify-between rounded-2xl bg-white text-[#111214] p-4 shadow-[0_22px_48px_rgba(0,40,90,0.2)] shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="text-[11.5px] font-semibold leading-snug text-[#111214]">
-            Intelligence in <br />Every Metric
-          </div>
-          <svg viewBox="0 0 160 64" className="w-full h-16 overflow-visible">
-            <defs>
-              <linearGradient id="skyArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0D80D8" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#0D80D8" stopOpacity="0.02" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0 54 C 25 50, 40 36, 65 38 C 90 40, 105 18, 130 20 C 145 21, 152 10, 160 8 L 160 64 L 0 64 Z"
-              fill="url(#skyArea)"
-            />
-            <path
-              d="M0 54 C 25 50, 40 36, 65 38 C 90 40, 105 18, 130 20 C 145 21, 152 10, 160 8"
-              fill="none"
-              stroke="#0D80D8"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-      );
-    case "observability":
-      return (
-        <div
-          className={`flex-col justify-between rounded-2xl bg-[#111214] text-white p-4.5 shadow-[0_24px_52px_rgba(0,0,0,0.3)] shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="text-[13px] font-medium leading-snug text-white/95">
-            Observability{" "}
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] align-middle mx-0.5">
-              <Zap size={10} />
-            </span>{" "}
-            that Combines Telemetry, Bugs, and AI Root-Cause
-          </div>
-          <div className="flex items-center justify-between text-[10.5px] text-white/60">
-            <span>FastAPI + Next.js</span>
-            <span className="text-[#D9FF5B] font-mono font-semibold">LIVE</span>
-          </div>
-        </div>
-      );
-    case "connect":
-      return (
-        <div
-          className={`flex-col items-center justify-center text-center rounded-2xl bg-white/25 backdrop-blur-md border border-white/40 text-white p-4 shadow-[0_18px_40px_rgba(0,40,90,0.14)] shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="w-9 h-9 rounded-full bg-white text-[#0D80D8] flex items-center justify-center mb-3 shadow-sm">
-            <Plus size={18} />
-          </div>
-          <div className="text-[12.5px] font-semibold">Connect App</div>
-          <div className="text-[10.5px] text-white/85 mt-1">Zero-code setup in 60s</div>
-        </div>
-      );
-    case "events":
-      return (
-        <div
-          className={`flex-col justify-between rounded-2xl bg-white text-[#111214] p-4 shadow-[0_18px_40px_rgba(0,40,90,0.16)] shrink-0 ${className}`}
-          style={style}
-        >
-          <div className="flex flex-wrap gap-1">
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-medium text-slate-600">Logs</span>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-medium text-slate-600">Traces</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#D9FF5B]/60 text-[9.5px] font-semibold text-[#111214]">Bugs</span>
-          </div>
-          <div>
-            <div className="font-['Sora',sans-serif] text-2xl font-bold text-[#111214]">520k+</div>
-            <div className="text-[10px] text-slate-500">Events analyzed / mo</div>
-          </div>
-        </div>
-      );
-  }
-}
-
-function HeroCardsShowcase() {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const pausedRef = useRef(false);
-  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-
-    let rafId = 0;
-    let carry = 0;
-
-    const tick = () => {
-      if (!pausedRef.current && el.scrollWidth > el.clientWidth) {
-        carry += 0.45; // slow smooth scroll (~27px/sec at 60fps)
-        if (carry >= 1) {
-          const step = Math.floor(carry);
-          carry -= step;
-          el.scrollLeft += step;
-          const half = el.scrollWidth / 2;
-          if (el.scrollLeft >= half) {
-            el.scrollLeft -= half;
-          }
-        }
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafId);
-      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-    };
-  }, []);
-
-  const pauseAutoScroll = () => {
-    pausedRef.current = true;
-    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-  };
-
-  const scheduleResume = () => {
-    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = setTimeout(() => {
-      pausedRef.current = false;
-    }, 1800);
-  };
+function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <>
-      {/* Mobile: Horizontal scrollable + slow auto-scrolling track with ALL 7 cards */}
-      <div
-        ref={scrollRef}
-        onTouchStart={pauseAutoScroll}
-        onTouchEnd={scheduleResume}
-        onPointerDown={pauseAutoScroll}
-        onPointerUp={scheduleResume}
-        onMouseEnter={pauseAutoScroll}
-        onMouseLeave={scheduleResume}
-        className="sm:hidden flex items-stretch gap-3 overflow-x-auto touch-pan-x pb-3 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {[...HERO_CARD_CONFIGS, ...HERO_CARD_CONFIGS].map((card, idx) => (
-          <HeroCardItem
-            key={`${card.id}-${idx}`}
-            id={card.id}
-            className="flex w-[162px] h-[156px]"
-          />
-        ))}
+    <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#111214] flex items-center justify-center">
+            <span className="font-mono font-bold text-sm text-[#D9FF5B]">//</span>
+          </div>
+          <span className="font-['Sora',sans-serif] font-bold text-[17px] tracking-tight text-[#111214]">
+            BREXAL
+          </span>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-8 text-[13.5px] font-medium text-slate-600">
+          <Link href="#copilot" className="hover:text-[#111214] transition-colors">AI Copilot</Link>
+          <Link href="#features" className="hover:text-[#111214] transition-colors">Features</Link>
+          <Link href="#architecture" className="hover:text-[#111214] transition-colors">Architecture</Link>
+          <Link href="#pricing" className="hover:text-[#111214] transition-colors">Pricing</Link>
+        </nav>
+
+        <div className="hidden sm:flex items-center gap-3">
+          <Link
+            href="/login"
+            className="px-3.5 py-2 text-[13px] font-semibold text-slate-700 hover:text-[#111214] transition-colors"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-[13px] font-semibold transition-all shadow-[0_6px_18px_rgba(79,70,229,0.28)]"
+          >
+            <span>Start free</span>
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="md:hidden p-2 rounded-lg text-[#111214] hover:bg-slate-100"
+          aria-label="Toggle navigation"
+        >
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
 
-      {/* Tablet / Desktop: 3D Curved Perspective Arc */}
-      <div
-        className="hidden sm:flex items-center justify-center gap-2.5 sm:gap-3.5 pb-4"
-        style={{ perspective: "1400px" }}
-      >
-        {HERO_CARD_CONFIGS.map((card) => (
-          <HeroCardItem
-            key={card.id}
-            id={card.id}
-            className={card.desktopClass}
-            style={{ transform: card.desktopTransform }}
-          />
-        ))}
-      </div>
-    </>
+      {mobileOpen && (
+        <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 space-y-2">
+          <Link href="#copilot" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">AI Copilot</Link>
+          <Link href="#features" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Features</Link>
+          <Link href="#architecture" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Architecture</Link>
+          <Link href="#pricing" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Pricing</Link>
+          <div className="pt-2 grid grid-cols-2 gap-2">
+            <Link href="/login" className="text-center py-2.5 rounded-full border border-slate-200 text-xs font-bold">Sign in</Link>
+            <Link href="/register" className="text-center py-2.5 rounded-full bg-[#4F46E5] text-white text-xs font-bold">Start free</Link>
+          </div>
+        </div>
+      )}
+    </header>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   1. HERO SECTION WITH INTEGRATED NAVBAR, CLOUDS & 3D CARD ARC
+   2. HERO SECTION (STRIPE DIAGONAL MESH + META FLOATING CARDS)
    ═══════════════════════════════════════════════════════════════ */
-function HeroWithNavbar() {
-  const [modulesOpen, setModulesOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const moduleLinks = [
-    { name: "Overview Dashboard", href: "/dashboard", desc: "Unified health & telemetry" },
-    { name: "AI Incident Copilot", href: "/ai-dashboard", desc: "Root-cause analysis in < 90s" },
-    { name: "Uptime & SLA", href: "/uptime", desc: "24/7 endpoint & ping checks" },
-    { name: "Bug Tracker", href: "/bugs", desc: "Automated error grouping" },
-    { name: "Sprint Kanban", href: "/kanban", desc: "Issue triage & workflows" },
-    { name: "Live Logs", href: "/logs", desc: "Real-time log streaming" },
-    { name: "Infrastructure", href: "/infrastructure", desc: "CPU, RAM & cluster mesh" },
-    { name: "Product Roadmap", href: "/roadmap", desc: "Milestones & releases" },
-  ];
-
+function HeroSection() {
   return (
-    <div className="p-2 sm:p-4 lg:p-5 bg-white">
-      <section
-        className="relative rounded-[26px] sm:rounded-[34px] overflow-hidden text-white shadow-[0_24px_64px_rgba(0,102,192,0.18)]"
+    <section className="relative overflow-hidden bg-white pt-12 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-8">
+      {/* Diagonal Stripe-style Vibrant Mesh Gradient on Right */}
+      <div
+        className="pointer-events-none select-none absolute -top-32 -right-24 w-[760px] h-[680px] opacity-85 blur-[2px] -rotate-12 rounded-[120px]"
         style={{
           background:
-            "linear-gradient(180deg, #005FB8 0%, #0D80D8 38%, #2E9DF0 68%, #8FD2FB 94%, #CBEAFC 100%)",
+            "linear-gradient(135deg, rgba(79,70,229,0.22) 0%, rgba(168,85,247,0.45) 38%, rgba(236,72,153,0.55) 68%, rgba(249,115,22,0.7) 100%)",
+          maskImage: "linear-gradient(to left, black 45%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to left, black 45%, transparent 100%)",
         }}
-      >
-        {/* Atmospheric Sky Glow & Cloud Layers */}
-        <div className="pointer-events-none select-none absolute inset-0 overflow-hidden">
-          <div
-            className="absolute -top-32 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full opacity-30 blur-3xl"
-            style={{ background: "radial-gradient(circle, #5CC3FF 0%, transparent 70%)" }}
-          />
-          {/* Cloud puffs at the bottom */}
-          <div className="absolute -bottom-16 -left-20 w-[420px] h-[220px] rounded-full bg-white/65 blur-2xl" />
-          <div className="absolute -bottom-12 left-[12%] w-[360px] h-[190px] rounded-full bg-white/80 blur-2xl" />
-          <div className="absolute -bottom-14 left-[34%] w-[460px] h-[210px] rounded-full bg-white/75 blur-2xl" />
-          <div className="absolute -bottom-12 right-[14%] w-[380px] h-[200px] rounded-full bg-white/80 blur-2xl" />
-          <div className="absolute -bottom-16 -right-16 w-[420px] h-[220px] rounded-full bg-white/65 blur-2xl" />
-          <div className="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-white/75 via-white/25 to-transparent" />
-        </div>
+      />
 
-        {/* ── INTEGRATED NAVBAR ── */}
-        <header className="relative z-30 max-w-[1260px] mx-auto px-5 sm:px-8 lg:px-10 pt-5 sm:pt-6 pb-4 flex items-center justify-between">
-          {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center">
-              <span className="font-mono font-bold text-sm text-[#D9FF5B]">//</span>
-            </div>
-            <span className="font-['Sora',sans-serif] font-bold text-[17px] tracking-tight text-white">
-              BREXAL
-            </span>
-          </Link>
-
-          {/* Center Uppercase Nav Links */}
-          <nav className="hidden lg:flex items-center gap-8 text-[11.5px] font-semibold tracking-[0.14em] uppercase text-white/85">
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
-            </Link>
-            <Link href="#features" className="hover:text-white transition-colors">
-              Features
-            </Link>
-            <Link href="#about" className="hover:text-white transition-colors">
-              About Us
-            </Link>
-            <div
-              className="relative"
-              onMouseEnter={() => setModulesOpen(true)}
-              onMouseLeave={() => setModulesOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setModulesOpen((v) => !v)}
-                className="flex items-center gap-1 hover:text-white transition-colors uppercase tracking-[0.14em] cursor-pointer"
-              >
-                <span>Modules</span>
-                <ChevronDown size={13} className="opacity-80" />
-              </button>
-
-              {modulesOpen && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 w-[440px]">
-                  <div className="p-3 rounded-2xl bg-white text-[#111214] shadow-[0_20px_50px_rgba(0,0,0,0.18)] border border-slate-100 grid grid-cols-2 gap-1.5 normal-case tracking-normal">
-                    {moduleLinks.map((m) => (
-                      <Link
-                        key={m.href}
-                        href={m.href}
-                        className="p-2.5 rounded-xl hover:bg-slate-50 transition-colors text-left"
-                      >
-                        <div className="text-[12.5px] font-semibold text-[#111214]">{m.name}</div>
-                        <div className="text-[11px] text-slate-500">{m.desc}</div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </nav>
-
-          {/* Right Action Pill */}
-          <div className="hidden sm:flex items-center gap-3 shrink-0">
-            <Link
-              href="/login"
-              className="text-[12px] font-semibold tracking-[0.08em] uppercase text-white/90 hover:text-white px-3 py-2 transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="px-5 py-2.5 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-[11.5px] font-bold tracking-[0.08em] uppercase transition-all shadow-[0_6px_20px_rgba(217,255,91,0.3)] active:scale-[0.98]"
-            >
-              Get Started
-            </Link>
+      <div className="relative z-10 max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        {/* Left: Copy + CTAs */}
+        <div className="lg:col-span-6 text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 mb-6">
+            <span className="w-2 h-2 rounded-full bg-[#4F46E5] animate-pulse" />
+            <span>Global reliability running on BREXAL · 99.98% SLA</span>
           </div>
 
-          {/* Mobile Hamburger */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </header>
-
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="relative z-30 lg:hidden mx-3 mb-4 p-4 rounded-2xl bg-white/95 backdrop-blur-md text-[#111214] shadow-xl space-y-1.5">
-            <Link href="#features" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-100">
-              Features
-            </Link>
-            <Link href="#about" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-100">
-              About Us
-            </Link>
-            <Link href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-100">
-              Pricing
-            </Link>
-            <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-100">
-              Live Dashboard
-            </Link>
-            <div className="pt-2 grid grid-cols-2 gap-2">
-              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="text-center py-2.5 rounded-full border border-slate-200 text-xs font-bold uppercase">
-                Sign In
-              </Link>
-              <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="text-center py-2.5 rounded-full bg-[#D9FF5B] text-[#111214] text-xs font-bold uppercase">
-                Get Started
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ── HERO HEADLINE & CTAs ── */}
-        <div className="relative z-20 max-w-[920px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-6 sm:pb-8 text-center">
-          <h1 className="font-['Sora',sans-serif] text-[30px] sm:text-[52px] md:text-[62px] font-semibold tracking-[-0.035em] leading-[1.08] text-white mb-4 sm:mb-5">
-            Intelligent app monitoring <br className="hidden sm:inline" />
-            with AI and real-time clarity
+          <h1 className="font-['Sora',sans-serif] text-[36px] sm:text-[54px] lg:text-[60px] font-bold tracking-[-0.035em] leading-[1.06] text-[#111214] mb-5">
+            Monitor, debug &amp;{" "}
+            <span className="bg-gradient-to-r from-[#4F46E5] via-[#D946EF] to-[#F97316] bg-clip-text text-transparent">
+              heal your apps
+            </span>{" "}
+            in real time.
           </h1>
-          <p className="font-['Inter',sans-serif] text-[14px] sm:text-[16.5px] text-white/85 max-w-[580px] mx-auto leading-relaxed mb-7 sm:mb-8">
-            We help engineering teams prevent downtime through live server telemetry, sprint bug tracking, and automated root-cause analysis.
+
+          <p className="text-[15px] sm:text-[17.5px] text-slate-600 leading-relaxed max-w-[540px] mb-8">
+            BREXAL unifies live server telemetry, 5-minute uptime checks, sprint bug tracking, and Gemini AI root-cause analysis in one modern workspace.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 max-w-[320px] sm:max-w-none mx-auto">
-            <Link
-              href="/dashboard"
-              className="px-6 py-3 rounded-full bg-[#064E94]/70 hover:bg-[#064E94]/90 border border-white/20 backdrop-blur-md text-white text-[11.5px] font-bold tracking-[0.1em] uppercase transition-all active:scale-[0.98] text-center"
-            >
-              View Demo
-            </Link>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 max-w-[340px] sm:max-w-none">
             <Link
               href="/register"
-              className="pl-6 pr-2 py-2 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-[11.5px] font-bold tracking-[0.08em] uppercase transition-all flex items-center justify-between sm:justify-center gap-3 shadow-[0_8px_24px_rgba(217,255,91,0.35)] active:scale-[0.98]"
+              className="px-6 py-3.5 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-semibold transition-all shadow-[0_10px_28px_rgba(79,70,229,0.3)] flex items-center justify-center gap-2"
             >
-              <span className="flex-1 sm:flex-initial text-center pl-4 sm:pl-0">Get Started</span>
-              <span className="w-7 h-7 rounded-full bg-[#111214] text-white flex items-center justify-center shrink-0">
-                <ArrowUpRight size={14} />
-              </span>
+              <span>Start free trial</span>
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              href="/dashboard"
+              className="px-6 py-3.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-[#111214] text-sm font-semibold transition-all flex items-center justify-center gap-2 shadow-2xs"
+            >
+              <span>Open live console</span>
+              <ArrowUpRight size={16} />
             </Link>
           </div>
         </div>
 
-        {/* ── 3D CURVED CARD ARC OVER CLOUDS ── */}
-        <div className="relative z-20 max-w-[1280px] mx-auto px-3 sm:px-6 pt-2 sm:pt-4 pb-6 sm:pb-8">
-          <HeroCardsShowcase />
-
-          {/* Rating / Social Proof */}
-          <div className="mt-3 text-center">
-            <div className="text-[11.5px] font-medium text-[#111214]/75 mb-1">
-              Rated 4.9/5 by 4,900+ engineering teams
+        {/* Right: Meta One-style Floating Tilted Product Cards */}
+        <div className="lg:col-span-6 relative flex items-center justify-center min-h-[340px] sm:min-h-[400px]">
+          {/* Back Tilted Card: Server Telemetry */}
+          <div className="w-[230px] sm:w-[260px] rounded-[24px] bg-white/95 backdrop-blur-md border border-slate-200/80 p-5 shadow-[0_24px_60px_rgba(17,18,20,0.12)] -rotate-6 -translate-x-10 sm:-translate-x-14 -translate-y-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Uptime SLA</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Operational</span>
             </div>
-            <div className="flex items-center justify-center gap-1 text-amber-400">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={13} fill="currentColor" strokeWidth={0} />
-              ))}
+            <div className="font-['Sora',sans-serif] text-3xl font-bold text-[#111214] mb-3">99.98%</div>
+            <div className="space-y-2 text-xs text-slate-600">
+              <div className="flex justify-between"><span>Response (p95)</span><span className="font-mono font-bold text-[#111214]">18ms</span></div>
+              <div className="flex justify-between"><span>CPU Load</span><span className="font-mono font-bold text-[#111214]">24%</span></div>
+              <div className="flex justify-between"><span>RAM Usage</span><span className="font-mono font-bold text-[#111214]">42%</span></div>
+            </div>
+          </div>
+
+          {/* Front Tilted Card: AI Copilot + Floating Violet Icon */}
+          <div className="relative w-[240px] sm:w-[270px] rounded-[24px] bg-[#111214] text-white p-5 shadow-[0_28px_70px_rgba(79,70,229,0.28)] rotate-3 translate-x-6 sm:translate-x-10 translate-y-10 border border-white/10">
+            <div className="absolute -top-5 -right-4 w-12 h-12 rounded-2xl bg-white shadow-lg flex items-center justify-center border border-slate-100">
+              <Sparkles size={22} className="text-[#4F46E5]" />
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D9FF5B]/15 text-[#D9FF5B] text-[10px] font-bold uppercase tracking-wider mb-3">
+              <span>AI Root Cause</span>
+            </div>
+            <div className="font-['Sora',sans-serif] text-lg font-semibold leading-snug mb-3">
+              Incident #412 diagnosed in 42 seconds
+            </div>
+            <div className="rounded-xl bg-white/10 p-3 text-[11px] font-mono text-white/80">
+              PoolExhausted → Suggested pool_size=20 fix ready
+            </div>
+            <div className="mt-4 flex items-center justify-between text-[11px] text-white/60">
+              <span>Health Score</span>
+              <span className="font-mono font-bold text-[#D9FF5B]">98 / 100</span>
             </div>
           </div>
         </div>
-      </section>
-    </div>
-  );
-}
+      </div>
 
-/* ═══════════════════════════════════════════════════════════════
-   2. TECH STACK & INTEGRATIONS MARQUEE STRIP
-   ═══════════════════════════════════════════════════════════════ */
-function IntegrationsStrip() {
-  const items = [
-    { name: "FastAPI", icon: Zap },
-    { name: "Next.js", icon: Layers },
-    { name: "PostgreSQL", icon: Server },
-    { name: "OpenTelemetry", icon: Activity },
-    { name: "GitHub", icon: GitBranch },
-    { name: "Kubernetes", icon: Cpu },
-    { name: "REST API", icon: Terminal },
-  ];
-
-  return (
-    <section className="py-8 sm:py-10 bg-white border-b border-slate-100 overflow-hidden">
-      <div className="max-w-[1200px] mx-auto px-6 flex flex-wrap items-center justify-center gap-8 sm:gap-12 text-slate-400">
-        {items.map(({ name, icon: Icon }) => (
-          <div key={name} className="flex items-center gap-2 text-[14px] font-semibold tracking-tight hover:text-slate-600 transition-colors">
-            <Icon size={17} className="text-slate-400" />
+      {/* Partner / Stack Strip */}
+      <div className="relative z-10 max-w-[1100px] mx-auto mt-14 pt-8 border-t border-slate-100 flex flex-wrap items-center justify-center gap-8 sm:gap-12 text-slate-400">
+        {[
+          { name: "FastAPI", icon: Zap },
+          { name: "Next.js 16", icon: Layers },
+          { name: "OpenTelemetry", icon: Activity },
+          { name: "PostgreSQL", icon: Server },
+          { name: "GitHub", icon: GitBranch },
+          { name: "Gemini AI", icon: Cpu },
+        ].map(({ name, icon: Icon }) => (
+          <div key={name} className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+            <Icon size={16} />
             <span>{name}</span>
           </div>
         ))}
@@ -547,128 +203,54 @@ function IntegrationsStrip() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   3. ABOUT SECTION + 3-COLUMN BENTO GRID (EXACT REFERENCE LAYOUT)
+   3. AI COPILOT COMPANION SECTION (TACTILE 3D DOTS STYLE)
    ═══════════════════════════════════════════════════════════════ */
-function AboutBentoSection() {
+function AiCompanionSection() {
   return (
-    <section id="about" className="py-16 sm:py-24 px-4 sm:px-8 bg-white">
-      <div className="max-w-[1160px] mx-auto">
-        {/* Eyebrow + Headline */}
-        <div className="text-center max-w-[780px] mx-auto mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-slate-500 mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#111214]" />
-            <span>About BREXAL</span>
-          </div>
-
-          <h2 className="font-['Sora',sans-serif] text-[28px] sm:text-[42px] md:text-[48px] font-medium tracking-[-0.03em] leading-[1.16] text-[#111214]">
-            An intelligent reliability platform{" "}
-            <br className="hidden sm:inline" />
-            dedicated to keeping apps{" "}
-            <span className="inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#38BDF8]/25 text-[#0D80D8] align-middle mx-1">
-              <TrendingUp size={18} />
-            </span>{" "}
-            smarter{" "}
-            <span className="block sm:inline text-[#8E94A0]">
-              and{" "}
-              <span className="inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#D9FF5B] text-[#111214] align-middle mx-1">
-                <Lightbulb size={18} />
-              </span>{" "}
-              self-healing
-            </span>
-          </h2>
+    <section id="copilot" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#FAFBFD] border-t border-slate-100">
+      <div className="max-w-[1040px] mx-auto text-center">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 text-[#4F46E5] text-[11px] font-bold uppercase tracking-wider mb-4">
+          <Sparkles size={12} />
+          <span>Proactive AI Copilot</span>
         </div>
 
-        {/* 3-Column Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Left Column: Blue Sky Card */}
-          <div
-            className="relative rounded-[24px] p-5 flex flex-col justify-between min-h-[340px] overflow-hidden shadow-[0_12px_36px_rgba(13,128,216,0.14)]"
-            style={{
-              background: "linear-gradient(160deg, #0A66C2 0%, #2496EB 55%, #7CC8F8 100%)",
-            }}
-          >
-            <div className="flex items-center justify-between text-white">
-              <span className="font-['Sora',sans-serif] font-bold text-lg tracking-tight">
-                BREXAL
-              </span>
-              <Link
-                href="/uptime"
-                className="w-9 h-9 rounded-xl bg-white text-[#111214] flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
-                aria-label="Open Uptime Monitor"
-              >
-                <BarChart2 size={17} />
-              </Link>
-            </div>
+        <h2 className="font-['Sora',sans-serif] text-[28px] sm:text-[42px] font-bold tracking-tight text-[#111214] mb-3">
+          Meet your AI Copilot that handles incidents before downtime
+        </h2>
+        <p className="text-[14.5px] sm:text-[16px] text-slate-500 max-w-[600px] mx-auto mb-10">
+          Combines 7-day Pandas/NumPy failure prediction with Gemini Flash root-cause analysis in plain English.
+        </p>
 
-            <div className="mt-20 rounded-2xl bg-white p-5 text-[#111214] shadow-lg">
-              <div className="font-['Sora',sans-serif] text-[38px] font-semibold tracking-tight leading-none mb-2">
-                60s
-              </div>
-              <p className="text-[13px] text-slate-500 leading-relaxed">
-                Zero-code setup to connect servers, APIs, logs, and automated health checks.
-              </p>
-            </div>
+        {/* 3D Mascot Stage with Floating Alert Pills */}
+        <div className="relative max-w-[680px] mx-auto rounded-[28px] bg-white border border-slate-200/80 p-6 sm:p-10 shadow-[0_24px_60px_rgba(17,18,20,0.06)]">
+          <div className="hidden sm:block absolute top-6 left-6 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 shadow-md text-left text-xs">
+            <div className="font-bold text-[#111214]">7-Day Prediction Alert</div>
+            <div className="text-slate-500">RAM slope +12% · 84% confidence</div>
           </div>
 
-          {/* Middle Column: Soft Gray Commitment Card */}
-          <div className="rounded-[24px] bg-[#F4F5F7] p-6 flex flex-col justify-between min-h-[340px]">
-            <div>
-              <div className="text-[12.5px] font-medium text-slate-500 mb-3">
-                Commitment to uptime
-              </div>
-              <div className="font-['Sora',sans-serif] text-[48px] font-semibold tracking-tight text-[#111214] leading-none">
-                99.98%
-              </div>
-            </div>
-
-            <div className="mt-10">
-              <div className="flex -space-x-2.5 mb-4">
-                {[
-                  { initials: "AK", bg: "bg-[#0D80D8] text-white" },
-                  { initials: "SR", bg: "bg-[#111214] text-[#D9FF5B]" },
-                  { initials: "MJ", bg: "bg-emerald-600 text-white" },
-                  { initials: "NP", bg: "bg-amber-500 text-white" },
-                ].map((av) => (
-                  <div
-                    key={av.initials}
-                    className={`w-9 h-9 rounded-full border-2 border-[#F4F5F7] flex items-center justify-center text-[11px] font-bold ${av.bg}`}
-                  >
-                    {av.initials}
-                  </div>
-                ))}
-              </div>
-              <p className="text-[13px] text-slate-600 leading-relaxed">
-                &ldquo;BREXAL&apos;s AI copilot completely reshaped how we resolve production incidents. It&apos;s fast, intelligent, and seamless.&rdquo;
-              </p>
-            </div>
+          <div className="hidden sm:block absolute top-6 right-6 px-3.5 py-2 rounded-2xl bg-[#111214] text-white shadow-md text-left text-xs">
+            <div className="font-bold text-[#D9FF5B]">Auto-Fix Ready</div>
+            <div className="text-white/75">Root cause found in &lt; 90s</div>
           </div>
 
-          {/* Right Column: Stacked Lime + Black Cards */}
-          <div className="flex flex-col gap-5 min-h-[340px]">
-            {/* Top Lime Card */}
-            <div className="flex-1 rounded-[24px] bg-[#D9FF5B] p-6 flex flex-col justify-between text-[#111214]">
-              <div>
-                <div className="text-[12.5px] font-semibold text-[#111214]/75 mb-2">
-                  Telemetry Events
-                </div>
-                <div className="font-['Sora',sans-serif] text-[44px] font-semibold tracking-tight leading-none">
-                  520k+
-                </div>
-              </div>
-              <p className="text-[13px] text-[#111214]/80 leading-relaxed mt-6">
-                Logs, traces, and bug reports analyzed monthly to power proactive app maintenance.
-              </p>
-            </div>
+          <img
+            src="/brexal-ai-companions.jpg"
+            alt="BREXAL AI Copilot Companions"
+            className="w-full max-w-[440px] mx-auto rounded-2xl object-contain"
+          />
 
-            {/* Bottom Dark Card */}
-            <div className="rounded-[24px] bg-[#111214] text-white px-6 py-5 flex items-center justify-between">
-              <span className="text-[13.5px] font-medium text-white/80">
-                Platform Modules
-              </span>
-              <span className="font-['Sora',sans-serif] text-[34px] font-semibold tracking-tight">
-                12+
-              </span>
-            </div>
+          <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left">
+            {[
+              { title: "60s Setup", sub: "Zero code changes" },
+              { title: "< 90s RCA", sub: "Gemini AI Copilot" },
+              { title: "5m Uptime", sub: "Automated checks" },
+              { title: "0–100 Score", sub: "Live Health Index" },
+            ].map((item) => (
+              <div key={item.title} className="rounded-xl bg-[#F8FAFC] border border-slate-200/70 px-3.5 py-2.5">
+                <div className="font-['Sora',sans-serif] text-sm font-bold text-[#111214]">{item.title}</div>
+                <div className="text-[11px] text-slate-500">{item.sub}</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -677,7 +259,7 @@ function AboutBentoSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4. PLATFORM MODULES SHOWCASE (REAL APP ROUTES)
+   4. UNIFIED PLATFORM FEATURES (WITH + / - COLLAPSIBLE TOGGLE)
    ═══════════════════════════════════════════════════════════════ */
 function PlatformModulesSection() {
   const [showSection, setShowSection] = useState(false);
@@ -687,7 +269,6 @@ function PlatformModulesSection() {
     {
       title: "AI Incident Copilot",
       desc: "Correlates stack traces, recent commits, and server spikes to pinpoint root causes in under 90 seconds.",
-      href: "/ai-dashboard",
       icon: Sparkles,
       badge: "AI Core",
       metric: "< 90s Root-Cause",
@@ -700,10 +281,9 @@ function PlatformModulesSection() {
     {
       title: "Uptime & SLA Monitor",
       desc: "Continuous multi-region HTTP, API, and latency checks with instant incident alerting and public status pages.",
-      href: "/uptime",
       icon: Activity,
       badge: "99.98% SLA",
-      metric: "15s Check Intervals",
+      metric: "5-Min Check Intervals",
       highlights: [
         "HTTP, HTTPS & API endpoint health checks",
         "Response-time & p95 latency tracking",
@@ -713,23 +293,21 @@ function PlatformModulesSection() {
     {
       title: "Bug Tracking & Kanban",
       desc: "Capture runtime exceptions automatically and move issues seamlessly through sprint Kanban boards.",
-      href: "/bugs",
       icon: Bug,
       badge: "Triage",
       metric: "Zero-Friction Triage",
       highlights: [
         "Auto-grouped runtime errors & deduping",
         "Drag-and-drop Sprint Kanban board",
-        "Priority, assignee & SLA tracking",
+        "Role-based priority & SLA tracking",
       ],
     },
     {
       title: "Live Logs & Telemetry",
       desc: "Stream, filter, and search structured application logs alongside CPU, memory, and disk metrics.",
-      href: "/logs",
       icon: Terminal,
       badge: "Real-Time",
-      metric: "520k+ Events / mo",
+      metric: "OTLP + Agent Ingest",
       highlights: [
         "Live log tailing with instant keyword filters",
         "Correlated CPU, RAM & disk telemetry",
@@ -739,7 +317,6 @@ function PlatformModulesSection() {
     {
       title: "Infrastructure Mesh",
       desc: "Monitor FastAPI services, Next.js frontends, databases, and background workers from one topology view.",
-      href: "/infrastructure",
       icon: Server,
       badge: "Infra",
       metric: "Full-Stack Visibility",
@@ -752,14 +329,13 @@ function PlatformModulesSection() {
     {
       title: "Maintenance & Roadmap",
       desc: "Schedule maintenance windows, track release milestones, and collaborate across engineering teams.",
-      href: "/roadmap",
       icon: Map,
       badge: "Planning",
       metric: "Team-Wide Sync",
       highlights: [
         "Planned maintenance windows & notifications",
         "Interactive product & release roadmap",
-        "Team roles, invites & shared inbox",
+        "5-role RBAC & shared team inbox",
       ],
     },
   ];
@@ -771,12 +347,12 @@ function PlatformModulesSection() {
   };
 
   return (
-    <section id="features" className="py-14 sm:py-20 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-100">
+    <section id="features" className="py-14 sm:py-20 px-4 sm:px-8 bg-white border-t border-slate-100">
       <div className="max-w-[1160px] mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#4F46E5] mb-2.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
               <span>Unified Platform</span>
             </div>
             <h2 className="font-['Sora',sans-serif] text-[25px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
@@ -784,28 +360,26 @@ function PlatformModulesSection() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              aria-expanded={showSection}
-              aria-label={showSection ? "Hide features" : "Show features"}
-              onClick={() => setShowSection((v) => !v)}
-              className={`w-11 h-11 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-xs ${
-                showSection
-                  ? "bg-[#111214] text-[#D9FF5B] border-[#111214]"
-                  : "bg-[#D9FF5B] text-[#111214] border-[#D9FF5B] hover:bg-[#CEFF38]"
-              }`}
-            >
-              {showSection ? <Minus size={20} /> : <Plus size={20} />}
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-expanded={showSection}
+            aria-label={showSection ? "Hide features" : "Show features"}
+            onClick={() => setShowSection((v) => !v)}
+            className={`w-11 h-11 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-xs shrink-0 ${
+              showSection
+                ? "bg-[#111214] text-[#D9FF5B] border-[#111214]"
+                : "bg-[#4F46E5] text-white border-[#4F46E5] hover:bg-[#4338CA]"
+            }`}
+          >
+            {showSection ? <Minus size={20} /> : <Plus size={20} />}
+          </button>
         </div>
 
         {showSection && (
           <div className="mt-10">
             {/* Mobile: Clean non-card interactive list */}
             <div className="md:hidden divide-y divide-slate-200/80 border-y border-slate-200/80">
-              {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+              {modules.map(({ title, desc, icon: Icon, badge, metric, highlights }) => {
                 const isOpen = openTitles.includes(title);
                 return (
                   <div key={title} className="py-3.5">
@@ -816,25 +390,15 @@ function PlatformModulesSection() {
                       className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                            isOpen ? "bg-[#D9FF5B] text-[#111214]" : "bg-[#0D80D8]/10 text-[#0D80D8]"
-                          }`}
-                        >
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isOpen ? "bg-[#4F46E5] text-white" : "bg-violet-50 text-[#4F46E5]"}`}>
                           <Icon size={18} />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">
-                            {title}
-                          </div>
+                          <div className="font-['Sora',sans-serif] text-[15.5px] font-semibold text-[#111214] truncate">{title}</div>
                           <div className="text-[11px] font-medium text-slate-500">{badge}</div>
                         </div>
                       </div>
-                      <span
-                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                          isOpen ? "bg-[#111214] text-[#D9FF5B]" : "bg-slate-200/70 text-[#111214]"
-                        }`}
-                      >
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isOpen ? "bg-[#111214] text-white" : "bg-slate-100 text-[#111214]"}`}>
                         {isOpen ? <Minus size={16} /> : <Plus size={16} />}
                       </span>
                     </button>
@@ -842,14 +406,14 @@ function PlatformModulesSection() {
                     {isOpen && (
                       <div className="mt-3 pl-12 pr-1 space-y-3">
                         <p className="text-[13px] text-slate-600 leading-relaxed">{desc}</p>
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 text-[#4F46E5] text-[11px] font-bold">
                           <Zap size={12} />
                           <span>{metric}</span>
                         </div>
                         <ul className="space-y-1.5">
                           {highlights.map((item) => (
                             <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
-                              <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
                                 <Check size={10} />
                               </span>
                               <span>{item}</span>
@@ -865,7 +429,7 @@ function PlatformModulesSection() {
 
             {/* Laptop / Desktop: Interactive 3-Column Grid */}
             <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
-              {modules.map(({ title, desc, href, icon: Icon, badge, metric, highlights }) => {
+              {modules.map(({ title, desc, icon: Icon, badge, metric, highlights }) => {
                 const isOpen = openTitles.includes(title);
                 return (
                   <div
@@ -880,59 +444,46 @@ function PlatformModulesSection() {
                         toggleTitle(title);
                       }
                     }}
-                    className={`group rounded-[22px] bg-white p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
+                    className={`group rounded-[22px] bg-[#FAFBFD] p-6 border transition-all flex flex-col justify-between cursor-pointer text-left select-none ${
                       isOpen
-                        ? "border-[#0D80D8] ring-2 ring-[#0D80D8]/15 shadow-[0_20px_48px_rgba(13,128,216,0.14)]"
-                        : "border-slate-200/80 hover:border-[#0D80D8]/40 hover:shadow-[0_16px_40px_rgba(13,128,216,0.08)]"
+                        ? "border-[#4F46E5] ring-2 ring-[#4F46E5]/15 bg-white shadow-[0_20px_48px_rgba(79,70,229,0.12)]"
+                        : "border-slate-200/80 hover:border-[#4F46E5]/40 hover:bg-white"
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-5">
-                        <div
-                          className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
-                            isOpen
-                              ? "bg-[#D9FF5B] text-[#111214]"
-                              : "bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214]"
-                          }`}
-                        >
+                        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${isOpen ? "bg-[#4F46E5] text-white" : "bg-violet-50 text-[#4F46E5]"}`}>
                           <Icon size={20} />
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
+                        <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-600">
                           {badge}
                         </span>
                       </div>
-                      <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">
-                        {title}
-                      </h3>
-                      <p className="text-[13.5px] text-slate-500 leading-relaxed">
-                        {desc}
-                      </p>
+                      <h3 className="font-['Sora',sans-serif] text-[18px] font-semibold text-[#111214] mb-2">{title}</h3>
+                      <p className="text-[13.5px] text-slate-500 leading-relaxed">{desc}</p>
                     </div>
 
                     {isOpen && (
-                      <div
-                        className="mt-5 pt-4 border-t border-slate-100 space-y-3"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] text-[11px] font-bold">
+                      <div className="mt-5 pt-4 border-t border-slate-100 space-y-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 text-[#4F46E5] text-[11px] font-bold">
                           <Zap size={12} />
                           <span>{metric}</span>
                         </div>
                         <ul className="space-y-2">
                           {highlights.map((item) => (
                             <li key={item} className="flex items-start gap-2 text-[12.5px] text-slate-600">
-                              <span className="w-4 h-4 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center shrink-0 mt-0.5">
+                              <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
                                 <Check size={10} />
                               </span>
                               <span>{item}</span>
                             </li>
                           ))}
                         </ul>
-                        <div className="pt-2 flex items-center justify-end">
+                        <div className="pt-2 flex justify-end">
                           <button
                             type="button"
                             onClick={() => toggleTitle(title)}
-                            className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-50 text-[#111214] flex items-center justify-center transition-colors cursor-pointer"
+                            className="w-9 h-9 rounded-full border border-slate-200 hover:bg-slate-50 text-[#111214] flex items-center justify-center cursor-pointer"
                             aria-label="Collapse details"
                           >
                             <Minus size={15} />
@@ -942,9 +493,9 @@ function PlatformModulesSection() {
                     )}
 
                     {!isOpen && (
-                      <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#0D80D8]">
+                      <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[12px] font-semibold text-[#4F46E5]">
                         <span>View details</span>
-                        <span className="w-6 h-6 rounded-full bg-[#0D80D8]/10 text-[#0D80D8] group-hover:bg-[#D9FF5B] group-hover:text-[#111214] flex items-center justify-center transition-colors">
+                        <span className="w-6 h-6 rounded-full bg-violet-50 text-[#4F46E5] flex items-center justify-center">
                           <Plus size={14} />
                         </span>
                       </div>
@@ -961,120 +512,76 @@ function PlatformModulesSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4B. SYSTEM ARCHITECTURE DIAGRAM SECTION (CLEAR PROJECT FLOW)
+   5. SYSTEM ARCHITECTURE FLOW (ROYAL BLUE + CREAM TICKET STYLE)
    ═══════════════════════════════════════════════════════════════ */
 function SystemArchitectureSection() {
   return (
-    <section id="architecture" className="py-14 sm:py-20 px-4 sm:px-8 bg-white border-t border-slate-100">
+    <section id="architecture" className="py-16 sm:py-20 px-4 sm:px-8 bg-[#1E3A8A] text-white">
       <div className="max-w-[1160px] mx-auto">
-        <div className="text-center max-w-[700px] mx-auto mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-[#0D80D8] mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
+        <div className="text-center max-w-[680px] mx-auto mb-10 sm:mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FACC15] text-[#111214] text-[10.5px] font-bold uppercase tracking-wider mb-3">
             <span>System Architecture</span>
           </div>
-          <h2 className="font-['Sora',sans-serif] text-[26px] sm:text-[36px] font-semibold tracking-tight text-[#111214]">
+          <h2 className="font-['Sora',sans-serif] text-[26px] sm:text-[38px] font-bold tracking-tight">
             How BREXAL works end-to-end
           </h2>
-          <p className="text-[13.5px] sm:text-[15px] text-slate-500 mt-2">
-            Clear step-by-step flow from your users and servers to FastAPI, Database, and AI Copilot.
+          <p className="text-sm sm:text-base text-blue-100 mt-2">
+            From your users and Python server agent to FastAPI, SQLAlchemy, and Gemini AI.
           </p>
         </div>
 
-        {/* Visual Project Flow Diagram */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-          {/* Left: Inputs (User + Server Agent) */}
           <div className="lg:col-span-3 space-y-3">
-            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#005FB8] text-[10px] font-bold uppercase tracking-wider mb-2">
-                1. User / Developer
-              </span>
-              <div className="font-['Sora',sans-serif] text-sm font-semibold text-[#111214]">
-                Next.js Console (:3000)
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Sign in, manage apps, view Health Score, Kanban, and AI Copilot.
-              </p>
+            <div className="rounded-2xl bg-[#FEF9C3] text-[#111214] p-4">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800 mb-1">1. User / Team</div>
+              <div className="font-['Sora',sans-serif] text-sm font-bold">Next.js Console (:3000)</div>
+              <p className="text-xs text-slate-700 mt-1">Role-based dashboards for Admin, PM, Dev, Tester &amp; Viewer.</p>
             </div>
-
-            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#005FB8] text-[10px] font-bold uppercase tracking-wider mb-2">
-                2. Target Server
-              </span>
-              <div className="font-['Sora',sans-serif] text-sm font-semibold text-[#111214]">
-                nexvora_agent.py + OTLP
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Streams CPU, RAM, Disk (60s) &amp; error logs using <code className="font-mono text-[#005FB8]">X-Nexvora-Key</code>.
-              </p>
+            <div className="rounded-2xl bg-white text-[#111214] p-4">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800 mb-1">2. Target Server</div>
+              <div className="font-['Sora',sans-serif] text-sm font-bold">nexvora_agent.py + OTLP</div>
+              <p className="text-xs text-slate-600 mt-1">Sends CPU, RAM, Disk (60s) &amp; logs via X-Nexvora-Key.</p>
             </div>
           </div>
 
-          {/* Connector 1 -> 3 */}
-          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-1 py-1">
-            <span className="text-[10px] font-mono font-bold text-[#0D80D8] uppercase">API / Ingest</span>
-            <div className="w-8 h-8 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center font-bold text-sm rotate-90 lg:rotate-0 shadow-xs">
-              →
-            </div>
+          <div className="lg:col-span-1 flex justify-center">
+            <span className="w-9 h-9 rounded-full bg-[#FACC15] text-[#111214] flex items-center justify-center font-bold rotate-90 lg:rotate-0">→</span>
           </div>
 
-          {/* Center: FastAPI Core */}
-          <div className="lg:col-span-4 rounded-[24px] bg-[#111214] text-white p-5 shadow-[0_20px_50px_rgba(17,18,20,0.18)] space-y-3">
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#D9FF5B] text-[#111214] text-[10px] font-bold uppercase tracking-wider">
+          <div className="lg:col-span-4 rounded-[24px] bg-[#111214] p-5 border border-white/15 space-y-3">
+            <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#D9FF5B] text-[#111214] text-[10px] font-bold uppercase">
               3. FastAPI Backend (:5000)
-            </span>
-            <div className="rounded-xl bg-white/10 p-3">
-              <div className="text-xs font-semibold">Auth &amp; 20+ REST Routers</div>
-              <div className="text-[11px] text-white/65 mt-0.5">Verifies JWT cookies &amp; client keys</div>
             </div>
             <div className="rounded-xl bg-white/10 p-3">
-              <div className="text-xs font-semibold">APScheduler Background Jobs</div>
-              <div className="text-[11px] text-white/65 mt-0.5">Pings app URLs every 5 min + Weekly CTO report</div>
+              <div className="text-xs font-semibold">RBAC &amp; 20+ REST Routers</div>
+              <div className="text-[11px] text-white/65">JWT cookies, role checks &amp; ingestion endpoints</div>
             </div>
-            <div className="rounded-xl bg-[#005FB8] p-3">
-              <div className="text-xs font-semibold">Core Business Services</div>
-              <div className="text-[11px] text-sky-100 mt-0.5">Uptime, Bugs, Kanban, Revenue &amp; SLA burn rate</div>
+            <div className="rounded-xl bg-white/10 p-3">
+              <div className="text-xs font-semibold">APScheduler Jobs</div>
+              <div className="text-[11px] text-white/65">5-min uptime checks + Monday weekly CTO report</div>
+            </div>
+            <div className="rounded-xl bg-[#4F46E5] p-3">
+              <div className="text-xs font-semibold">Revenue &amp; SLA Engine</div>
+              <div className="text-[11px] text-indigo-100">30-day error budget burn rate &amp; hourly risk</div>
             </div>
           </div>
 
-          {/* Connector 3 -> 4/5 */}
-          <div className="lg:col-span-1 flex flex-col items-center justify-center gap-1 py-1">
-            <span className="text-[10px] font-mono font-bold text-[#0D80D8] uppercase">Store &amp; AI</span>
-            <div className="w-8 h-8 rounded-full bg-[#D9FF5B] text-[#111214] flex items-center justify-center font-bold text-sm rotate-90 lg:rotate-0 shadow-xs">
-              →
-            </div>
+          <div className="lg:col-span-1 flex justify-center">
+            <span className="w-9 h-9 rounded-full bg-[#FACC15] text-[#111214] flex items-center justify-center font-bold rotate-90 lg:rotate-0">→</span>
           </div>
 
-          {/* Right: Database + AI/MLOps */}
           <div className="lg:col-span-3 space-y-3">
-            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#005FB8] text-[10px] font-bold uppercase tracking-wider mb-2">
-                4. Database (SQLAlchemy)
-              </span>
-              <div className="font-['Sora',sans-serif] text-sm font-semibold text-[#111214]">
-                SQLite / PostgreSQL
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Saves Apps, Uptime Checks, Metrics, Bugs &amp; OTLP Logs.
-              </p>
+            <div className="rounded-2xl bg-white text-[#111214] p-4">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800 mb-1">4. SQLAlchemy DB</div>
+              <div className="font-['Sora',sans-serif] text-sm font-bold">SQLite / PostgreSQL</div>
+              <p className="text-xs text-slate-600 mt-1">Stores Apps, Uptime, Metrics, Bugs &amp; OTLP spans.</p>
             </div>
-
-            <div className="rounded-2xl bg-[#0D80D8] text-white p-4 shadow-[0_14px_34px_rgba(13,128,216,0.22)]">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#D9FF5B] text-[#111214] text-[10px] font-bold uppercase tracking-wider mb-2">
-                5. AI &amp; MLOps Engine
-              </span>
-              <div className="font-['Sora',sans-serif] text-sm font-semibold">
-                Gemini AI + Pandas/NumPy
-              </div>
-              <p className="text-xs text-sky-100 mt-1">
-                0–100 Health Score, 7-day failure prediction &amp; root cause in &lt; 90s.
-              </p>
+            <div className="rounded-2xl bg-[#FEF9C3] text-[#111214] p-4">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800 mb-1">5. AI &amp; MLOps</div>
+              <div className="font-['Sora',sans-serif] text-sm font-bold">Gemini AI + Pandas/NumPy</div>
+              <p className="text-xs text-slate-700 mt-1">0–100 Health Score, 7-day prediction &amp; &lt; 90s fixes.</p>
             </div>
           </div>
-        </div>
-
-        {/* Step 6: Feedback Loop */}
-        <div className="mt-5 rounded-2xl bg-[#D9FF5B] px-5 py-3.5 text-center text-[#111214] text-xs sm:text-sm font-semibold">
-          6. Live Output &amp; Alerts → Insights flow back to your Dashboard, Bug Kanban, and Email Alerts so teams fix issues before downtime.
         </div>
       </div>
     </section>
@@ -1082,126 +589,100 @@ function SystemArchitectureSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   5. PRICING SECTION
+   6. DARK PRICING & TRIAL SECTION (ML.AI DARK CARD STYLE)
    ═══════════════════════════════════════════════════════════════ */
-function PricingSection() {
+function DarkPricingSection() {
   const plans = [
     {
       name: "Starter",
-      price: "$0",
-      period: "/month",
-      desc: "For solo developers and side projects getting started with live monitoring.",
-      features: [
-        "Up to 3 monitored apps",
-        "1-minute uptime checks",
-        "Bug tracker & Kanban board",
-        "7-day log retention",
-      ],
-      cta: "Start Free",
+      badge: "Free forever",
+      price: "Free",
+      period: "for 3 apps",
+      features: ["1-minute uptime checks", "Bug tracker & Kanban", "7-day log retention", "Role-based access"],
+      cta: "Start free →",
       href: "/register",
-      highlight: false,
+      featured: false,
     },
     {
       name: "Pro",
+      badge: "Most Popular",
       price: "$29",
-      period: "/month",
-      desc: "For growing engineering teams needing AI root-cause analysis and faster SLAs.",
-      features: [
-        "Unlimited monitored apps",
-        "AI Incident Copilot (< 90s RCA)",
-        "15-second telemetry intervals",
-        "Team roles, inbox & roadmap",
-      ],
-      cta: "Get Started",
+      period: "/ month",
+      features: ["Unlimited monitored apps", "Gemini AI Copilot (< 90s)", "7-day failure prediction", "Revenue & SLA burn rate"],
+      cta: "Start 7-day free trial →",
       href: "/register",
-      highlight: true,
+      featured: true,
     },
     {
       name: "Enterprise",
+      badge: "Custom SLA",
       price: "Custom",
-      period: "",
-      desc: "Dedicated infrastructure, custom retention, and priority engineering support.",
-      features: [
-        "Dedicated cluster & SSO",
-        "Custom data retention",
-        "99.99% uptime SLA guarantee",
-        "24/7 priority support",
-      ],
-      cta: "Contact Sales",
+      period: "dedicated cluster",
+      features: ["99.99% uptime SLA", "Custom data retention", "PostgreSQL + SSO", "24/7 priority support"],
+      cta: "Open console →",
       href: "/dashboard",
-      highlight: false,
+      featured: false,
     },
   ];
 
   return (
-    <section id="pricing" className="py-16 sm:py-24 px-4 sm:px-8 bg-white border-t border-slate-100">
+    <section id="pricing" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#111214] text-white">
       <div className="max-w-[1160px] mx-auto">
-        <div className="text-center max-w-[600px] mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-slate-500 mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#111214]" />
-            <span>Simple Pricing</span>
+        <div className="text-center max-w-[620px] mx-auto mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/80 text-xs font-medium mb-4">
+            <span>Hey developers</span>
           </div>
-          <h2 className="font-['Sora',sans-serif] text-[28px] sm:text-[38px] font-semibold tracking-tight text-[#111214]">
-            Scale your reliability without surprises
+          <h2 className="font-['Sora',sans-serif] text-[30px] sm:text-[42px] font-semibold tracking-tight mb-3">
+            Start monitoring in 60s.{" "}
+            <span className="text-white/50">First 7 days free.</span>
           </h2>
+          <p className="text-sm sm:text-base text-white/60">
+            No complex setup, no meter anxiety. Pick the plan that fits your engineering team.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {plans.map((plan) => (
+          {plans.map((p) => (
             <div
-              key={plan.name}
+              key={p.name}
               className={`rounded-[24px] p-7 flex flex-col justify-between border ${
-                plan.highlight
-                  ? "bg-[#111214] text-white border-[#111214] shadow-[0_24px_54px_rgba(17,18,20,0.18)]"
-                  : "bg-[#F8FAFC] text-[#111214] border-slate-200/80"
+                p.featured
+                  ? "bg-[#1A1C21] border-[#4F46E5] shadow-[0_24px_60px_rgba(79,70,229,0.22)]"
+                  : "bg-[#17181C] border-white/10"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-sm font-semibold">{plan.name}</span>
-                  {plan.highlight && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D9FF5B] text-[#111214] text-[10.5px] font-bold uppercase">
-                      Most Popular
-                    </span>
-                  )}
+                  <span className="text-sm font-semibold text-white">{p.name}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold ${p.featured ? "bg-[#4F46E5] text-white" : "bg-white/10 text-white/75"}`}>
+                    {p.badge}
+                  </span>
                 </div>
-                <div className="flex items-baseline gap-1 mb-3">
-                  <span className="font-['Sora',sans-serif] text-4xl font-bold">{plan.price}</span>
-                  {plan.period && (
-                    <span className={plan.highlight ? "text-white/60 text-sm" : "text-slate-500 text-sm"}>
-                      {plan.period}
-                    </span>
-                  )}
+                <div className="flex items-baseline gap-2 mb-6">
+                  <span className="font-['Sora',sans-serif] text-4xl font-bold">{p.price}</span>
+                  <span className="text-xs text-white/55">{p.period}</span>
                 </div>
-                <p className={`text-[13px] leading-relaxed mb-6 ${plan.highlight ? "text-white/75" : "text-slate-500"}`}>
-                  {plan.desc}
-                </p>
-
-                <ul className="space-y-2.5 mb-8">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-center gap-2.5 text-[13px]">
-                      <span
-                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                          plan.highlight ? "bg-[#D9FF5B] text-[#111214]" : "bg-[#0D80D8]/15 text-[#0D80D8]"
-                        }`}
-                      >
+                <ul className="space-y-3 mb-8">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-center gap-2.5 text-[13px] text-white/85">
+                      <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                         <Check size={11} />
                       </span>
-                      <span>{feat}</span>
+                      <span>{f}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
               <Link
-                href={plan.href}
-                className={`w-full py-3 rounded-full text-center text-xs font-bold uppercase tracking-wider transition-all ${
-                  plan.highlight
-                    ? "bg-[#D9FF5B] text-[#111214] hover:bg-[#CEFF38]"
-                    : "bg-[#111214] text-white hover:bg-[#0D80D8]"
+                href={p.href}
+                className={`w-full py-3 rounded-full text-center text-xs font-bold transition-all ${
+                  p.featured
+                    ? "bg-white text-[#111214] hover:bg-slate-100"
+                    : "bg-white/10 text-white hover:bg-white/20"
                 }`}
               >
-                {plan.cta}
+                {p.cta}
               </Link>
             </div>
           ))}
@@ -1212,78 +693,67 @@ function PricingSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   6. FINAL CTA & FOOTER
+   7. DEEP VIOLET CTA FOOTER (HOSTINGER + STRIPE STYLE)
    ═══════════════════════════════════════════════════════════════ */
-function FinalCtaAndFooter() {
+function FooterSection() {
   return (
-    <>
-      <section className="px-4 sm:px-8 pb-14 bg-white">
+    <footer className="bg-[#111214] text-white px-4 sm:px-8 pb-12 pt-4">
+      <div className="max-w-[1160px] mx-auto">
         <div
-          className="max-w-[1160px] mx-auto rounded-[28px] p-8 sm:p-14 text-center text-white relative overflow-hidden"
+          className="rounded-[26px] p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-10"
           style={{
-            background: "linear-gradient(135deg, #005FB8 0%, #0D80D8 55%, #38BDF8 100%)",
+            background: "linear-gradient(135deg, #312E81 0%, #4F46E5 55%, #7C3AED 100%)",
           }}
         >
-          <h2 className="font-['Sora',sans-serif] text-[28px] sm:text-[40px] font-semibold tracking-tight mb-4">
-            Ready to keep every app healthy?
-          </h2>
-          <p className="text-[14.5px] sm:text-[16px] text-white/85 max-w-[540px] mx-auto mb-8">
-            Connect your first application in 60 seconds and let BREXAL monitor uptime, bugs, and infrastructure automatically.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3.5">
-            <Link
-              href="/register"
-              className="pl-6 pr-2 py-2 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] text-[11.5px] font-bold tracking-[0.08em] uppercase transition-all flex items-center gap-3"
-            >
-              <span>Get Started Free</span>
-              <span className="w-7 h-7 rounded-full bg-[#111214] text-white flex items-center justify-center">
-                <ArrowUpRight size={14} />
-              </span>
-            </Link>
-            <Link
-              href="/dashboard"
-              className="px-6 py-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11.5px] font-bold tracking-[0.1em] uppercase transition-all"
-            >
-              Open Dashboard
-            </Link>
+          <div>
+            <div className="font-['Sora',sans-serif] text-2xl sm:text-3xl font-bold mb-1">
+              Monitor. Predict. Heal.
+            </div>
+            <p className="text-sm text-indigo-100">
+              Start tracking uptime, server health, and AI root causes in 60 seconds.
+            </p>
           </div>
+          <Link
+            href="/register"
+            className="px-6 py-3 rounded-full bg-white text-[#111214] hover:bg-slate-100 text-xs font-bold uppercase tracking-wider shrink-0"
+          >
+            Get Started Today →
+          </Link>
         </div>
-      </section>
 
-      <footer className="py-10 px-4 sm:px-8 bg-[#F8FAFC] border-t border-slate-200/70 text-[#111214]">
-        <div className="max-w-[1160px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-[12.5px] text-slate-500">
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono font-bold text-[#0D80D8]">//</span>
-            <span className="font-['Sora',sans-serif] font-bold text-[#111214]">BREXAL</span>
-            <span>· Intelligent App Monitoring &amp; Maintenance</span>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50 border-t border-white/10 pt-6">
+          <div className="flex items-center gap-2">
+            <span className="font-mono font-bold text-[#D9FF5B]">//</span>
+            <span className="font-['Sora',sans-serif] font-bold text-white">BREXAL</span>
+            <span>· Intelligent App Monitoring &amp; Self-Healing</span>
           </div>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link href="/dashboard" className="hover:text-[#111214] transition-colors">Dashboard</Link>
-            <Link href="/uptime" className="hover:text-[#111214] transition-colors">Uptime</Link>
-            <Link href="/bugs" className="hover:text-[#111214] transition-colors">Bugs</Link>
-            <Link href="/ai-dashboard" className="hover:text-[#111214] transition-colors">AI Copilot</Link>
-            <Link href="/login" className="hover:text-[#111214] transition-colors">Sign In</Link>
+          <div className="flex items-center gap-5">
+            <Link href="/dashboard" className="hover:text-white">Dashboard</Link>
+            <Link href="/login" className="hover:text-white">Sign in</Link>
+            <Link href="/register" className="hover:text-white">Register</Link>
           </div>
           <div>&copy; {new Date().getFullYear()} BREXAL. All rights reserved.</div>
         </div>
-      </footer>
-    </>
+      </div>
+    </footer>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   7. MAIN LANDING PAGE EXPORT
+   8. MAIN LANDING PAGE EXPORT
    ═══════════════════════════════════════════════════════════════ */
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-[#111214] antialiased overflow-x-hidden">
-      <HeroWithNavbar />
-      <IntegrationsStrip />
-      <AboutBentoSection />
-      <PlatformModulesSection />
-      <SystemArchitectureSection />
-      <PricingSection />
-      <FinalCtaAndFooter />
+      <Navbar />
+      <main>
+        <HeroSection />
+        <AiCompanionSection />
+        <PlatformModulesSection />
+        <SystemArchitectureSection />
+        <DarkPricingSection />
+      </main>
+      <FooterSection />
     </div>
   );
 }
