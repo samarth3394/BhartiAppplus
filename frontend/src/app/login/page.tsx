@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Lock, Eye, EyeOff, ArrowUpRight } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -46,21 +46,16 @@ export default function Login() {
   return (
     <AuthLayout mode="login">
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
-        className="w-full max-w-[430px] bg-white rounded-[22px] sm:rounded-[26px] p-5 sm:p-9 shadow-[0_28px_70px_rgba(0,40,90,0.24)] border border-white/80 text-left"
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        className="w-full max-w-[430px] bg-white rounded-2xl p-6 sm:p-9 shadow-[0_20px_50px_rgba(17,18,20,0.06)] border border-slate-200/80 text-left font-['Manrope',sans-serif]"
       >
-        {/* Header */}
         <div className="mb-6">
-          <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.16em] uppercase text-[#0D80D8] mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0D80D8]" />
-            <span>BREXAL Account</span>
-          </div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-[#111214] font-['Sora',sans-serif]">
+          <h1 className="text-[26px] font-bold tracking-tight text-[#111214]">
             Sign in
           </h1>
-          <p className="text-[13px] text-slate-500 mt-1">
+          <p className="text-[13.5px] text-slate-500 mt-1">
             Access your server telemetry, bug tracker, and AI copilot.
           </p>
         </div>
@@ -72,10 +67,8 @@ export default function Login() {
           </div>
         )}
 
-        {/* Form Inputs */}
         <form onSubmit={handleLogin} className="space-y-3.5">
-          {/* Email Input */}
-          <div className="relative rounded-xl border border-slate-200 bg-slate-50/50 focus-within:bg-white focus-within:border-[#0D80D8] focus-within:ring-2 focus-within:ring-[#0D80D8]/15 transition-all">
+          <div className="relative rounded-xl border border-slate-200 bg-[#F8FAFC] focus-within:bg-white focus-within:border-[#111214] focus-within:ring-2 focus-within:ring-[#111214]/10 transition-all">
             <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="email"
@@ -87,8 +80,7 @@ export default function Login() {
             />
           </div>
 
-          {/* Password Input */}
-          <div className="relative rounded-xl border border-slate-200 bg-slate-50/50 focus-within:bg-white focus-within:border-[#0D80D8] focus-within:ring-2 focus-within:ring-[#0D80D8]/15 transition-all">
+          <div className="relative rounded-xl border border-slate-200 bg-[#F8FAFC] focus-within:bg-white focus-within:border-[#111214] focus-within:ring-2 focus-within:ring-[#111214]/10 transition-all">
             <Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type={showPassword ? "text" : "password"}
@@ -108,26 +100,22 @@ export default function Login() {
             </button>
           </div>
 
-          {/* Primary Lime CTA */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 pl-6 pr-2.5 mt-2 rounded-full bg-[#D9FF5B] hover:bg-[#CEFF38] text-[#111214] font-bold text-xs tracking-[0.08em] uppercase transition-all shadow-[0_8px_22px_rgba(217,255,91,0.35)] active:scale-[0.99] disabled:opacity-50 flex items-center justify-between cursor-pointer"
+            className="w-full py-3.5 px-6 mt-2 rounded-full bg-[#111214] hover:bg-slate-800 text-white font-semibold text-sm transition-all active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span className="flex-1 text-center pl-4">
-              {loading ? "Signing in..." : "Sign In"}
-            </span>
-            <span className="w-8 h-8 rounded-full bg-[#111214] text-white flex items-center justify-center shrink-0">
-              {loading ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <ArrowUpRight size={15} />
-              )}
-            </span>
+            {loading ? (
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                <span>Sign in</span>
+                <ArrowRight size={15} />
+              </>
+            )}
           </button>
         </form>
 
-        {/* Divider */}
         <div className="relative my-6 text-center">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-slate-200" />
@@ -137,7 +125,6 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Social Buttons (Google + GitHub) */}
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -165,12 +152,11 @@ export default function Login() {
           </button>
         </div>
 
-        {/* Footer Link */}
         <div className="mt-6 text-center text-xs sm:text-sm text-slate-500">
           New to BREXAL?{" "}
           <Link
             href="/register"
-            className="text-[#0D80D8] hover:text-[#005FB8] font-semibold transition-colors"
+            className="text-[#111214] hover:underline font-semibold"
           >
             Create an account
           </Link>
