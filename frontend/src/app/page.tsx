@@ -86,18 +86,18 @@ function Navbar() {
    ═══════════════════════════════════════════════════════════════ */
 function HeroSection() {
   return (
-    <section id="copilot" className="bg-white pt-14 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-8">
+    <section id="copilot" className="bg-white pt-10 pb-12 sm:pt-20 sm:pb-24 px-4 sm:px-8">
       <div className="max-w-[900px] mx-auto text-center">
-        <h1 className="font-['Manrope',sans-serif] text-[36px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.08] text-[#111214] mb-5">
+        <h1 className="font-['Manrope',sans-serif] text-[31px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.1] text-[#111214] mb-4 sm:mb-5">
           Monitor, debug &amp; heal <br className="hidden sm:inline" />
           your apps in real time.
         </h1>
 
-        <p className="text-[15px] sm:text-[17.5px] text-slate-500 leading-relaxed max-w-[580px] mx-auto mb-8">
+        <p className="text-[14.5px] sm:text-[17.5px] text-slate-500 leading-relaxed max-w-[580px] mx-auto mb-7 sm:mb-8">
           BREXAL unifies live server telemetry, 5-minute uptime checks, bug tracking, and AI root-cause analysis in one clean workspace.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-[320px] sm:max-w-none mx-auto mb-10">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-[300px] sm:max-w-none mx-auto mb-8 sm:mb-10">
           <Link
             href="/register"
             className="px-6 py-3.5 rounded-full bg-[#111214] hover:bg-slate-800 text-white text-sm font-semibold transition-all flex items-center justify-center gap-2"
@@ -420,13 +420,13 @@ function PricingSection() {
   ];
 
   return (
-    <section id="pricing" className="py-16 sm:py-24 px-4 sm:px-8 bg-[#1F2023] text-white">
+    <section id="pricing" className="py-12 sm:py-24 px-4 sm:px-8 bg-[#1F2023] text-white">
       <div className="max-w-[1060px] mx-auto">
-        <div className="max-w-[600px] mb-12">
-          <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-white/10 text-white/80 text-xs font-medium mb-5">
+        <div className="max-w-[600px] mb-8 sm:mb-12">
+          <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-white/10 text-white/80 text-xs font-medium mb-4 sm:mb-5">
             Hey developers
           </div>
-          <h2 className="font-['Manrope',sans-serif] text-[30px] sm:text-[42px] font-medium tracking-tight leading-[1.15] mb-3">
+          <h2 className="font-['Manrope',sans-serif] text-[28px] sm:text-[42px] font-medium tracking-tight leading-[1.15] mb-3">
             Start in 60 seconds. <br />
             <span className="text-white/50">First 7 days free.</span>
           </h2>
@@ -435,11 +435,12 @@ function PricingSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* Horizontal swipeable on mobile, 3-column grid on md+ */}
+        <div className="flex md:grid md:grid-cols-3 gap-4 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory touch-pan-x pb-2 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {plans.map((p) => (
             <div
               key={p.name}
-              className={`rounded-2xl p-6 flex flex-col justify-between border ${
+              className={`min-w-[82%] sm:min-w-[300px] md:min-w-0 snap-center shrink-0 rounded-2xl p-6 flex flex-col justify-between border ${
                 p.highlight ? "bg-[#151618] border-white/25" : "bg-[#18191C] border-white/10"
               }`}
             >
