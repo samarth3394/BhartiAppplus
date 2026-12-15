@@ -91,11 +91,6 @@ function HeroSection() {
   return (
     <section id="copilot" className="bg-white pt-14 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-8">
       <div className="max-w-[900px] mx-auto text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600 mb-6">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <span>BREXAL · Intelligent App Monitoring</span>
-        </div>
-
         <h1 className="font-['Sora',sans-serif] text-[36px] sm:text-[54px] lg:text-[62px] font-bold tracking-[-0.035em] leading-[1.08] text-[#111214] mb-5">
           Monitor, debug &amp; heal <br className="hidden sm:inline" />
           your apps in real time.
