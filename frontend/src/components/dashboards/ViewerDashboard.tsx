@@ -46,18 +46,11 @@ export default function ViewerDashboard({
     loadRoadmap();
   }, []);
 
-  const uptimePct = stats?.uptime?.percentage_24h ?? 99.99;
-  const isUp = stats?.uptime?.is_up ?? true;
-  const latencyMs = stats?.uptime?.response_time_ms ? `${stats.uptime.response_time_ms.toFixed(1)} ms` : "12.4 ms";
+  const uptimePct = stats?.uptime?.percentage_24h ?? 0;
+  const isUp = stats?.uptime?.is_up ?? false;
+  const latencyMs = stats?.uptime?.response_time_ms ? `${stats.uptime.response_time_ms.toFixed(1)} ms` : "—";
 
-  const roadmapList: PublicMilestone[] =
-    milestones.length > 0
-      ? milestones
-      : [
-          { id: "v-1", title: "Platform Reliability & Multi-Region Failover", status: "completed", progress: 100, target_date: "Completed" },
-          { id: "v-2", title: "Enterprise RBAC & Audit Governance", status: "in_progress", progress: 85, target_date: "In Progress" },
-          { id: "v-3", title: "Real-Time Public Status & SLA Transparency", status: "planned", progress: 40, target_date: "Upcoming" },
-        ];
+  const roadmapList: PublicMilestone[] = milestones;
 
   return (
     <div className="space-y-6">

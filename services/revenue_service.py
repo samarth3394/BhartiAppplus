@@ -4,6 +4,7 @@ Computes downtime financial exposure, active bug risk exposure, and SLA error bu
 """
 
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import or_
 from models import Bug, BugStatusEnum, UptimeIncident
 
 SEVERITY_EXPOSURE_WEIGHTS = {
@@ -59,7 +60,11 @@ def calculate_app_revenue_observability(session, app, now: datetime | None = Non
 
     incidents_30d = (
         session.query(UptimeIncident)
-        .filter(UptimeIncident.app_id == app.id, UptimeIncident.started_at >= cutoff_30d)
+        .filter(
+            UptimeIncident.app_id == app.id,
+            UptimeIncident.started_at >= cutoff_30d,
+            or_(UptimeIncident.environment == "production", UptimeIncident.environment.is_(None)),
+        )
         .all()
     )
 
@@ -95,6 +100,7 @@ def calculate_app_revenue_observability(session, app, now: datetime | None = Non
         .filter(
             Bug.app_id == app.id,
             Bug.status.in_([BugStatusEnum.open, BugStatusEnum.in_progress, BugStatusEnum.testing]),
+            or_(Bug.environment == "production", Bug.environment.is_(None)),
         )
         .all()
     )

@@ -9,12 +9,27 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', 'nexvora-ai-secret-key-change-in-production')
     db_url = os.getenv('DATABASE_URL')
-    if db_url and db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
-        
+    if db_url:
+        db_url = db_url.strip()
+        if db_url.startswith("postgres://"):
+            db_url = db_url.replace("postgres://", "postgresql://", 1)
+        if (
+            db_url.startswith("postgresql://")
+            and "sslmode=" not in db_url
+            and "localhost" not in db_url
+            and "127.0.0.1" not in db_url
+        ):
+            separator = "&" if "?" in db_url else "?"
+            db_url = f"{db_url}{separator}sslmode=require"
+
     sqlite_path = "/tmp/nexvora.db" if os.getenv("VERCEL") else os.path.join(BASE_DIR, "instance", "nexvora.db")
     SQLALCHEMY_DATABASE_URI = db_url or f"sqlite:///{sqlite_path}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"pool_pre_ping": True, "pool_recycle": 300, "pool_size": 5, "max_overflow": 10}
+        if SQLALCHEMY_DATABASE_URI.startswith("postgresql")
+        else {"pool_pre_ping": True}
+    )
 
     # Supabase Storage
     SUPABASE_URL = os.getenv('SUPABASE_URL')

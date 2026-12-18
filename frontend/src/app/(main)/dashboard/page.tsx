@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Shield, Eye } from "lucide-react";
+import Link from "next/link";
+import { Shield, Eye, Bug, Cpu, AlertTriangle, Check, ArrowRight, Plug, X } from "lucide-react";
+import AgentConnectGuide from "@/components/AgentConnectGuide";
 import { getApiUrl } from "@/lib/api";
 import AdminDashboard from "@/components/dashboards/AdminDashboard";
 import ProjectManagerDashboard from "@/components/dashboards/ProjectManagerDashboard";
 import DeveloperDashboard from "@/components/dashboards/DeveloperDashboard";
 import TesterDashboard from "@/components/dashboards/TesterDashboard";
 import ViewerDashboard from "@/components/dashboards/ViewerDashboard";
+import { useRouter } from "next/navigation";
 import {
   AccessCapability,
   ActivityItem,
@@ -38,11 +41,36 @@ function capabilityBadge(cap: AccessCapability) {
 }
 
 export default function Dashboard() {
+  const router = useRouter();
   const [stats, setStats] = useState<DashboardStatsResponse | null>(null);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [actualRole, setActualRole] = useState<AppRole>("admin");
   const [previewRole, setPreviewRole] = useState<AppRole | null>(null);
   const [isDemoOrAdmin, setIsDemoOrAdmin] = useState<boolean>(true);
+  const [environment, setEnvironment] = useState<"development" | "production">("development");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem("brexal_env");
+      if (saved === "production" || saved === "development") {
+        setEnvironment(saved);
+      }
+      const onEnvChange = (ev: Event) => {
+        const custom = ev as CustomEvent<"development" | "production">;
+        if (custom.detail === "development" || custom.detail === "production") {
+          setEnvironment(custom.detail);
+        }
+      };
+      window.addEventListener("brexal-env-change", onEnvChange);
+      return () => window.removeEventListener("brexal-env-change", onEnvChange);
+    }
+  }, []);
+  const [devLogs, setDevLogs] = useState<Array<{ id: string; message: string; url?: string; timestamp?: string }>>([]);
+  const [devCpu, setDevCpu] = useState<number | null>(null);
+  const [devRam, setDevRam] = useState<number | null>(null);
+  const [loggingBugId, setLoggingBugId] = useState<string | null>(null);
+  const [devNotice, setDevNotice] = useState<string>("");
+  const [connectOpen, setConnectOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const load = async () => {
@@ -65,7 +93,11 @@ export default function Dashboard() {
 
         if (sRes.ok) {
           const sData: DashboardStatsResponse = await sRes.json();
-          if (sData.has_app) setStats(sData);
+          if (sData.has_app === false) {
+            router.replace("/onboarding");
+            return;
+          }
+          setStats(sData);
           const rawStatsRole = sData.role ?? sData.current_user_role;
           if (rawStatsRole) {
             resolvedRole = normalizeRole(rawStatsRole);
@@ -100,11 +132,73 @@ export default function Dashboard() {
     load();
   }, []);
 
+  useEffect(() => {
+    if (environment !== "development" || !stats?.has_app) return;
+    const loadDev = async () => {
+      try {
+        const [lRes, mRes] = await Promise.all([
+          fetch(getApiUrl("/api/logs?environment=development&limit=8"), { credentials: "include" }),
+          fetch(getApiUrl("/api/server/metrics?environment=development&period=1h"), { credentials: "include" }),
+        ]);
+        if (lRes.ok) {
+          const lData = await lRes.json();
+          setDevLogs(Array.isArray(lData.logs) ? lData.logs : []);
+        }
+        if (mRes.ok) {
+          const mData = await mRes.json();
+          const list = Array.isArray(mData.metrics) ? mData.metrics : [];
+          if (list.length > 0) {
+            const last = list[list.length - 1];
+            setDevCpu(typeof last.cpu_percent === "number" ? last.cpu_percent : null);
+            setDevRam(typeof last.ram_percent === "number" ? last.ram_percent : null);
+          }
+        }
+      } catch {
+        // Keep graceful empty state
+      }
+    };
+    loadDev();
+  }, [environment]);
+
+  const handleLogDevBug = async (logId: string, msg: string) => {
+    setLoggingBugId(logId);
+    try {
+      const res = await fetch(getApiUrl("/api/bugs/from-source"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          source_type: "error",
+          source_id: logId,
+          environment: "development",
+        }),
+      });
+      if (res.ok) {
+        setDevNotice(`Pre-deploy bug logged: ${msg.slice(0, 60)}`);
+      } else {
+        setDevNotice("Could not log bug from this error.");
+      }
+    } catch {
+      setDevNotice("Network error logging bug.");
+    } finally {
+      setLoggingBugId(null);
+      setTimeout(() => setDevNotice(""), 3500);
+    }
+  };
+
   const activeRole: AppRole = previewRole ?? actualRole;
   const roleMeta = ROLE_META[activeRole];
 
-  const appName = stats?.app?.name || "Bharti Nexus";
-  const appUrl = stats?.app?.url || "https://api.bhartinexus.com";
+  if (!stats) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center font-sans">
+        <div className="text-sm font-semibold text-slate-500">Loading workspace...</div>
+      </div>
+    );
+  }
+
+  const appName = stats?.app?.name || "No Application Linked";
+  const appUrl = stats?.app?.url || "Not configured";
   const healthScore = parseHealthScore(stats?.health_score);
   const rev = stats?.revenue_impact || DEFAULT_REVENUE_IMPACT;
   const otlp = stats?.otlp || { spans: 0, error_spans: 0, metrics: 0 };
@@ -141,15 +235,27 @@ export default function Dashboard() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live Production
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                environment === "development"
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  environment === "development" ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
+                }`}
+              />
+              {environment === "development" ? "Development Isolated" : "Live Production"}
             </span>
             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${roleMeta.badgeClass}`}>
               <Shield size={11} />
               {roleMeta.label}
             </span>
-            <span className="text-[12px] font-mono text-slate-500">{appUrl}</span>
+            <span className="text-[12px] font-mono text-slate-500">
+              {environment === "production" ? stats?.app?.production_url || appUrl : appUrl}
+            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111214]">
             {roleMeta.label} Dashboard
@@ -160,36 +266,141 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {/* Optional Role Preview Switcher (for Admin / Demo testing) */}
-        {isDemoOrAdmin && (
-          <div className="flex flex-col items-start lg:items-end gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-400">
-              <Eye size={11} /> Role Preview Switcher
-            </span>
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-              {ALL_ROLES.map((r) => {
-                const isSelected = activeRole === r;
-                return (
-                  <button
-                    key={r}
-                    onClick={() => setPreviewRole(r === actualRole ? null : r)}
-                    className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer ${
-                      isSelected
-                        ? "bg-[#111214] text-white shadow-2xs"
-                        : "text-slate-600 hover:text-[#111214] hover:bg-white/60"
-                    }`}
-                  >
-                    {ROLE_META[r].shortLabel}
-                  </button>
-                );
-              })}
+        {/* Role Preview Switcher */}
+        <div className="flex flex-col items-start lg:items-end gap-2">
+          {isDemoOrAdmin && (
+            <div className="flex flex-col items-start lg:items-end gap-1">
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                <Eye size={11} /> Role Preview Switcher
+              </span>
+              <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                {ALL_ROLES.map((r) => {
+                  const isSelected = activeRole === r;
+                  return (
+                    <button
+                      key={r}
+                      onClick={() => setPreviewRole(r === actualRole ? null : r)}
+                      className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer ${
+                        isSelected
+                          ? "bg-[#111214] text-white shadow-2xs"
+                          : "text-slate-600 hover:text-[#111214] hover:bg-white/60"
+                      }`}
+                    >
+                      {ROLE_META[r].shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Role-Specific Dashboard View */}
-      {renderRoleDashboard()}
+      {/* Environment-Specific Dashboard View */}
+      {environment === "development" ? (
+        <div className="space-y-6">
+          {devNotice && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
+              <Check size={14} className="text-emerald-600 shrink-0" />
+              <span>{devNotice}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <AlertTriangle size={14} className="text-amber-600" /> Dev Errors Caught
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                  Pre-Deploy
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-[#111214]">
+                {stats?.development?.errors_count ?? devLogs.length}
+              </p>
+              <span className="text-[11.5px] text-slate-500 mt-2 block">
+                Strictly isolated from Production SLA
+              </span>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <Bug size={14} className="text-[#111214]" /> Pre-Deploy Bugs
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-[#111214]">
+                {stats?.development?.bugs_count ?? 0}
+              </p>
+              <span className="text-[11.5px] text-slate-500 mt-2 block">
+                Logged from development errors
+              </span>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <Cpu size={14} className="text-slate-600" /> Local System (Agent)
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-[#111214]">
+                {devCpu !== null ? `${devCpu.toFixed(0)}% CPU` : "Optional"}
+              </p>
+              <span className="text-[11.5px] text-slate-500 mt-2 block">
+                {devRam !== null ? `RAM ${devRam.toFixed(0)}% • nexvora_agent.py` : "Connect nexvora_agent.py in Settings"}
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)] space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-[16px] font-bold text-[#111214]">Recent Development Errors</h3>
+                <p className="text-[12.5px] text-slate-500">
+                  Pre-deploy bug catching — convert any dev error into a tracked Bug ticket.
+                </p>
+              </div>
+              <Link
+                href="/logs"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111214] hover:underline"
+              >
+                Open Full Dev Logs <ArrowRight size={13} />
+              </Link>
+            </div>
+
+            {devLogs.length === 0 ? (
+              <div className="p-6 rounded-xl bg-[#FAFBFD] border border-slate-200/70 text-center text-xs text-slate-500">
+                No development errors ingested yet. Use the Development SDK snippet in Settings to test.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {devLogs.map((log) => (
+                  <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[13px] font-mono font-semibold text-[#111214]">{log.message}</p>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        {log.url || "/"} • {log.timestamp ? new Date(log.timestamp).toLocaleString() : "recent"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleLogDevBug(log.id, log.message)}
+                      disabled={loggingBugId === log.id}
+                      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111214] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      <Bug size={12} />
+                      {loggingBugId === log.id ? "Logging..." : "Log as Bug"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        renderRoleDashboard()
+      )}
 
       {/* Role Access Matrix Summary */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
@@ -246,6 +457,36 @@ export default function Dashboard() {
           </table>
         </div>
       </div>
+
+      {connectOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-lg font-extrabold text-[#111214]">
+                  Connect Backend &amp; Agent ({appName})
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Install the BREXAL server agent, backend error SDK, or OpenTelemetry variables in your project.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConnectOpen(false)}
+                className="p-2 rounded-lg text-slate-400 hover:text-[#111214] hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <AgentConnectGuide
+              appName={appName}
+              devKey={stats?.app?.dev_api_key || stats?.app?.client_key || ""}
+              prodKey={stats?.app?.prod_api_key || stats?.app?.client_key || ""}
+              defaultEnvironment={environment}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

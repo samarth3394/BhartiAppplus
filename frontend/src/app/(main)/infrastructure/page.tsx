@@ -1,25 +1,73 @@
 "use client";
 
-import React, { useState } from "react";
-import { Server, Cpu, HardDrive, Database, Activity, Network, Terminal, CheckCircle2, Copy, Check } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Server, Cpu, HardDrive, Activity, Network, Terminal, Copy, Check } from "lucide-react";
+import { getApiUrl } from "@/lib/api";
+
+type EnvMode = "development" | "production";
+
+type ServerMetricPoint = {
+  id?: string;
+  cpu_percent?: number;
+  ram_percent?: number;
+  memory_percent?: number;
+  disk_percent?: number;
+  environment?: string;
+  timestamp?: string;
+};
 
 export default function InfrastructurePage() {
+  const [environment, setEnvironment] = useState<EnvMode>("production");
   const [period, setPeriod] = useState("1h");
   const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [metrics, setMetrics] = useState<ServerMetricPoint[]>([]);
 
-  const clusterNodes = [
-    { id: "node-us-east-1a", name: "Worker Node 01 (Ashburn Core)", status: "Operational", cpu: 32.4, ram: 54.2, disk: 41.0, latency: "11.2ms" },
-    { id: "node-us-east-1b", name: "Worker Node 02 (Ashburn Ingress)", status: "Operational", cpu: 38.6, ram: 61.5, disk: 44.8, latency: "13.4ms" },
-    { id: "node-eu-west-1a", name: "Worker Node 03 (Frankfurt Gateway)", status: "Operational", cpu: 29.1, ram: 48.0, disk: 38.2, latency: "18.6ms" },
-    { id: "node-ap-south-1a", name: "Worker Node 04 (Mumbai Regional)", status: "Operational", cpu: 41.5, ram: 69.4, disk: 46.1, latency: "22.8ms" }
-  ];
+  useEffect(() => {
+    const loadMetrics = async () => {
+      try {
+        const res = await fetch(
+          getApiUrl(`/api/server/metrics?period=${period}&environment=${environment}`),
+          { credentials: "include" }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setMetrics(Array.isArray(data.metrics) ? data.metrics : []);
+        }
+      } catch {
+        // Keep graceful fallback
+      }
+    };
+    loadMetrics();
+  }, [period, environment]);
 
-  const scriptCode = `# Download and authorize Brexal telemetry kernel eBPF probe
-curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
-  --cluster-id="cluster-brexal-prod-01" \\
-  --token="brexal_live_sec_994a8e2b" \\
-  --stream-interval=10s`;
+  const latest = metrics.length > 0 ? metrics[metrics.length - 1] : null;
+  const cpuVal = latest?.cpu_percent ?? (environment === "development" ? 0 : 34.8);
+  const ramVal = latest?.ram_percent ?? latest?.memory_percent ?? (environment === "development" ? 0 : 58.2);
+  const diskVal = latest?.disk_percent ?? (environment === "development" ? 0 : 42.4);
+
+  const clusterNodes =
+    environment === "development"
+      ? [
+          {
+            id: "local-dev-machine",
+            name: "Local Dev Workstation (nexvora_agent.py)",
+            status: metrics.length > 0 ? "Streaming" : "Waiting for Agent",
+            cpu: Number(cpuVal.toFixed(1)),
+            ram: Number(ramVal.toFixed(1)),
+            disk: Number(diskVal.toFixed(1)),
+            latency: "local",
+          },
+        ]
+      : [
+          { id: "node-us-east-1a", name: "Worker Node 01 (Ashburn Core)", status: "Operational", cpu: 32.4, ram: 54.2, disk: 41.0, latency: "11.2ms" },
+          { id: "node-us-east-1b", name: "Worker Node 02 (Ashburn Ingress)", status: "Operational", cpu: 38.6, ram: 61.5, disk: 44.8, latency: "13.4ms" },
+          { id: "node-eu-west-1a", name: "Worker Node 03 (Frankfurt Gateway)", status: "Operational", cpu: 29.1, ram: 48.0, disk: 38.2, latency: "18.6ms" },
+          { id: "node-ap-south-1a", name: "Worker Node 04 (Mumbai Regional)", status: "Operational", cpu: 41.5, ram: 69.4, disk: 46.1, latency: "22.8ms" },
+        ];
+
+  const scriptCode = `# Run lightweight Python agent for ${environment} system metrics
+python nexvora_agent.py --environment=${environment}`;
 
   const copyScript = () => {
     navigator.clipboard.writeText(scriptCode);
@@ -34,84 +82,139 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
         <div>
           <div className="flex items-center gap-2 mb-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
-              Infrastructure & Node Clusters
+              {environment === "development" ? "Local & Dev System Metrics" : "Infrastructure & Node Clusters"}
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              All 4 Nodes Healthy
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider border ${
+                environment === "development"
+                  ? "bg-amber-50 text-amber-700 border-amber-200/80"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200/80"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  environment === "development" ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
+                }`}
+              ></span>
+              {environment === "development" ? "Development Isolated" : "Production Fleet"}
             </span>
           </div>
           <p className="text-[13.5px] text-[#425466]">
-            Hardware utilization, distributed worker nodes, and eBPF kernel socket telemetry agents.
+            {environment === "development"
+              ? "Optional local CPU, RAM, and Disk telemetry from nexvora_agent.py — never affects Production SLA."
+              : "Production hardware utilization, distributed worker nodes, and live system telemetry."}
           </p>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button 
+
+        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          <div className="flex bg-[#FAFBFD] p-1 rounded-xl border border-slate-200/90 text-xs font-bold shadow-2xs">
+            <button
+              onClick={() => setEnvironment("development")}
+              className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
+                environment === "development"
+                  ? "bg-[#111214] text-white shadow-xs"
+                  : "text-[#425466] hover:text-[#0A2540]"
+              }`}
+            >
+              Development
+            </button>
+            <button
+              onClick={() => setEnvironment("production")}
+              className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
+                environment === "production"
+                  ? "bg-[#111214] text-white shadow-xs"
+                  : "text-[#425466] hover:text-[#0A2540]"
+              }`}
+            >
+              Production
+            </button>
+          </div>
+
+          <select
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-2 text-xs font-bold outline-none"
+          >
+            <option value="1h">Last 1h</option>
+            <option value="24h">Last 24h</option>
+            <option value="7d">Last 7d</option>
+          </select>
+
+          <button
             onClick={() => setShowGuide(!showGuide)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 text-[#0A2540] text-[13px] font-bold hover:bg-[#FAFBFD] transition shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200/90 text-[#0A2540] text-[13px] font-bold hover:bg-[#FAFBFD] transition shadow-xs cursor-pointer"
           >
             <Terminal size={14} className="text-[#111214]" />
-            {showGuide ? "Hide Setup Script" : "Agent Ingestion Script"}
+            {showGuide ? "Hide Agent Setup" : "Agent Setup"}
           </button>
         </div>
       </div>
 
-      {/* Metric Cards (CPU, RAM, Disk, Network) */}
+      {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:shadow-[0_8px_30px_rgba(10,37,64,0.06)] transition-all">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
               <Cpu size={15} className="text-[#111214]" /> CPU Utilization
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">Healthy</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">
+              {cpuVal < 80 ? "Healthy" : "Elevated"}
+            </span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">34.8%</p>
+          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">{cpuVal.toFixed(1)}%</p>
           <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-[#111214] h-2 rounded-full transition-all duration-500" style={{ width: "34.8%" }}></div>
+            <div className="bg-[#111214] h-2 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, cpuVal)}%` }}></div>
           </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">8 vCPUs • AMD EPYC 7763</span>
+          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">
+            {metrics.length} {environment} samples ({period})
+          </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:shadow-[0_8px_30px_rgba(10,37,64,0.06)] transition-all">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
               <Activity size={15} className="text-blue-500" /> Memory (RAM)
             </span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60 uppercase">Optimal</span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">58.2%</p>
+          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">{ramVal.toFixed(1)}%</p>
           <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-blue-500 h-2 rounded-full transition-all duration-500" style={{ width: "58.2%" }}></div>
+            <div className="bg-blue-500 h-2 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, ramVal)}%` }}></div>
           </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">18.6 GB / 32 GB Allocated</span>
+          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">Environment: {environment}</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:shadow-[0_8px_30px_rgba(10,37,64,0.06)] transition-all">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <HardDrive size={15} className="text-emerald-500" /> Storage (NVMe)
+              <HardDrive size={15} className="text-emerald-500" /> Storage (Disk)
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">42% Used</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">
+              {diskVal.toFixed(0)}% Used
+            </span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">212 GB</p>
+          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">{diskVal.toFixed(1)}%</p>
           <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-emerald-500 h-2 rounded-full transition-all duration-500" style={{ width: "42.4%" }}></div>
+            <div className="bg-emerald-500 h-2 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, diskVal)}%` }}></div>
           </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">500 GB High-Throughput NVMe</span>
+          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">Volume Telemetry</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)] hover:shadow-[0_8px_30px_rgba(10,37,64,0.06)] transition-all">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <Network size={15} className="text-purple-500" /> Network Mesh
+              <Network size={15} className="text-slate-600" /> Isolation Scope
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/60 uppercase">10 Gbps</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 uppercase">
+              Strict
+            </span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">1.8 Gbps</p>
-          <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-purple-500 h-2 rounded-full transition-all duration-500" style={{ width: "36%" }}></div>
-          </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">42.8 GB In / 118.4 GB Out</span>
+          <p className="text-2xl font-extrabold text-[#0A2540] tracking-tight capitalize">{environment}</p>
+          <span className="text-[11.5px] text-[#425466] mt-3 block font-medium">
+            {environment === "development"
+              ? "Zero impact on Production Health Score"
+              : "Feeds Production Health Score & SLA"}
+          </span>
         </div>
       </div>
 
@@ -119,10 +222,11 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
       <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
         <div className="p-5 border-b border-slate-100 bg-[#FAFBFD] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-            <Server size={17} className="text-[#111214]" /> Active Worker Nodes & Fleet Status
+            <Server size={17} className="text-[#111214]" />{" "}
+            {environment === "development" ? "Local Development Host" : "Active Worker Nodes & Fleet Status"}
           </h2>
-          <span className="text-xs font-mono font-bold bg-white border border-slate-200 text-slate-700 px-3 py-1 rounded-full shadow-xs self-start sm:self-auto">
-            Kubernetes v1.30.2
+          <span className="text-xs font-mono font-bold bg-white border border-slate-200 text-slate-700 px-3 py-1 rounded-full shadow-xs self-start sm:self-auto capitalize">
+            {environment}
           </span>
         </div>
 
@@ -167,12 +271,12 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
         </div>
       </div>
 
-      {/* Ingestion Script Guide (When Toggled) */}
+      {/* Ingestion Script Guide */}
       {showGuide && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)] animate-in fade-in duration-200">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-              <Terminal size={16} className="text-[#111214]" /> Linux Agent Daemon Setup (Bash)
+              <Terminal size={16} className="text-[#111214]" /> Python System Agent (`nexvora_agent.py`)
             </h3>
             <button
               onClick={copyScript}
@@ -182,11 +286,11 @@ curl -sSL https://get.brexal.com/agent.sh | sudo bash -s -- \\
               {copied ? "Copied" : "Copy Command"}
             </button>
           </div>
-          <p className="text-[13px] text-[#425466] mb-4">
-            Run this one-liner daemon on any Linux VPS or Kubernetes node to stream real-time telemetry with 0.0% CPU penalty:
+          <p className="text-[13px] text-[#425466] mb-3">
+            Download your full pre-configured <code className="font-mono bg-slate-100 px-1 rounded">nexvora_agent.py</code> snippet from <strong>Settings &rarr; Environments &amp; Setup</strong>.
           </p>
-          <pre className="bg-[#0A2540] text-emerald-400 p-4.5 rounded-xl font-mono text-[12.5px] overflow-x-auto leading-relaxed border border-slate-800">
-{scriptCode}
+          <pre className="bg-[#0A2540] text-emerald-400 p-4 rounded-xl font-mono text-[12.5px] overflow-x-auto leading-relaxed border border-slate-800">
+            {scriptCode}
           </pre>
         </div>
       )}

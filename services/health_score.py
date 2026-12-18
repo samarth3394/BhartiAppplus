@@ -4,7 +4,12 @@ Combines uptime %, bug severity, and maintenance compliance into a 0-100 score.
 """
 
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import or_
 from models import UptimeCheck, Bug, BugStatusEnum, SeverityEnum, MaintenanceTask
+
+
+def _is_production(model):
+    return or_(model.environment == "production", model.environment.is_(None))
 
 
 def calculate_health_score(session, app_id):
@@ -28,11 +33,12 @@ def calculate_health_score(session, app_id):
 
 
 def _calculate_uptime_score(session, app_id, max_points=40):
-    """Uptime % in last 24 hours → 0-40 points."""
+    """Uptime % in last 24 hours (production only) → 0-40 points."""
     since = datetime.now(timezone.utc) - timedelta(hours=24)
     checks = session.query(UptimeCheck).filter(
         UptimeCheck.app_id == app_id,
-        UptimeCheck.checked_at >= since
+        UptimeCheck.checked_at >= since,
+        _is_production(UptimeCheck),
     ).all()
 
     if not checks:
@@ -50,7 +56,8 @@ def _calculate_bug_score(session, app_id, max_points=30):
     """
     open_bugs = session.query(Bug).filter(
         Bug.app_id == app_id,
-        Bug.status.in_([BugStatusEnum.open, BugStatusEnum.in_progress, BugStatusEnum.testing])
+        Bug.status.in_([BugStatusEnum.open, BugStatusEnum.in_progress, BugStatusEnum.testing]),
+        _is_production(Bug),
     ).all()
 
     if not open_bugs:
@@ -89,11 +96,12 @@ def _calculate_maintenance_score(session, app_id, max_points=30):
 
 
 def get_uptime_percentage(session, app_id, hours=24):
-    """Get uptime percentage for a given time period."""
+    """Get production uptime percentage for a given time period."""
     since = datetime.now(timezone.utc) - timedelta(hours=hours)
     checks = session.query(UptimeCheck).filter(
         UptimeCheck.app_id == app_id,
-        UptimeCheck.checked_at >= since
+        UptimeCheck.checked_at >= since,
+        _is_production(UptimeCheck),
     ).all()
 
     if not checks:

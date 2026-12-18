@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--key', required=True, help='Your Nexvora Client Key')
     parser.add_argument('--endpoint', default='http://127.0.0.1:5000/api/ingest/metrics', help='Nexvora API Endpoint')
     parser.add_argument('--interval', type=int, default=60, help='Interval in seconds between metrics')
+    parser.add_argument('--env', choices=['development', 'production'], default=None, help='Target environment (development or production)')
     args = parser.parse_args()
 
     print(f"Starting Nexvora Server Agent...")
@@ -47,6 +48,8 @@ def main():
                 'ram_percent': ram_percent,
                 'disk_percent': disk_percent
             }
+            if args.env:
+                payload['environment'] = args.env
 
             try:
                 response = requests.post(args.endpoint, json=payload, headers=headers, timeout=5)

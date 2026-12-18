@@ -155,7 +155,7 @@ function formatMoney(val: number, currency: string) {
 }
 
 export default function BugsPage() {
-  const [bugs, setBugs] = useState<BugItem[]>(DEFAULT_BUGS);
+  const [bugs, setBugs] = useState<BugItem[]>([]);
   const [currency, setCurrency] = useState<string>("USD");
   const [showBugModal, setShowBugModal] = useState(false);
   const [newBug, setNewBug] = useState({ title: "", description: "", severity: "medium" });
@@ -178,7 +178,7 @@ export default function BugsPage() {
       if (res.ok) {
         const data = await res.json();
         if (data.currency) setCurrency(data.currency);
-        if (data.bugs && data.bugs.length > 0) {
+        if (Array.isArray(data.bugs)) {
           setBugs(data.bugs);
         }
       }

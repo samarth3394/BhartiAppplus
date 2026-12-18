@@ -34,7 +34,9 @@ import {
   PanelLeftOpen,
   ShieldAlert,
   ArrowLeft,
+  Plug,
 } from "lucide-react";
+import AgentConnectGuide from "@/components/AgentConnectGuide";
 import {
   type AppRole,
   getDefaultRouteForRole,
@@ -52,9 +54,9 @@ interface AuthUser {
 }
 
 const DEMO_FALLBACK_USER: AuthUser = {
-  email: "samarth@bhartinexus.com",
-  full_name: "Samarth Choudhar",
-  avatar_url: "/avatars/samarth.png",
+  email: "",
+  full_name: "",
+  avatar_url: "",
   role: "admin",
 };
 
@@ -95,6 +97,25 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const [activeRole, setActiveRole] = useState<AppRole>("admin");
   const [backendAllowedRoutes, setBackendAllowedRoutes] = useState<string[] | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
+  const [topEnv, setTopEnv] = useState<"development" | "production">("development");
+  const [connectModalOpen, setConnectModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem("brexal_env");
+      if (saved === "production" || saved === "development") {
+        setTopEnv(saved);
+      }
+    }
+  }, []);
+
+  const handleSwitchTopEnv = (nextEnv: "development" | "production") => {
+    setTopEnv(nextEnv);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("brexal_env", nextEnv);
+      window.dispatchEvent(new CustomEvent("brexal-env-change", { detail: nextEnv }));
+    }
+  };
 
   const fetchAuthMe = async () => {
     try {
@@ -290,15 +311,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     }
   ];
 
-  const DEFAULT_DEMO_APPS = [
-    { id: "app-brexal", name: "BREXAL", role: "ADMIN", url: "https://brexal.io" },
-    { id: "app-cloud-core", name: "Cloud Core Engine", role: "PROD", url: "https://api.brexal.io" },
-    { id: "app-ai-copilot", name: "AI Ops Copilot", role: "STAGING", url: "https://copilot.brexal.io" }
-  ];
-
-  const displayedApps = apps.length > 0 ? apps : DEFAULT_DEMO_APPS;
-  const currentApp = displayedApps.find(a => a.id === currentAppId) || displayedApps[0];
-  const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId) || { name: "Personal" };
+  const displayedApps = apps;
+  const currentApp = displayedApps.find(a => a.id === currentAppId) || displayedApps[0] || null;
+  const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId) || (workspaces.length > 0 ? workspaces[0] : null);
 
   const roleConfig = getRoleConfig(activeRole);
   const filteredNavGroups = navGroups
@@ -406,11 +421,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         {/* User Info & Sign out in Sidebar */}
         <div className="p-3 border-t border-slate-200 bg-white shrink-0">
           <div className={`flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 ${isSidebarCollapsed ? "lg:justify-center lg:px-1" : ""}`}>
-            <img 
-              src={authUser.avatar_url || "/avatars/samarth.png"} 
-              alt={authUser.full_name} 
-              className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs shrink-0" 
-            />
+            {authUser.avatar_url ? (
+              <img 
+                src={authUser.avatar_url} 
+                alt={authUser.full_name} 
+                className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs shrink-0" 
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-[#111214] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                {(authUser.full_name || authUser.email || "U").charAt(0).toUpperCase()}
+              </div>
+            )}
             <div className={`flex flex-col min-w-0 flex-1 ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[12px] font-bold text-[#0F172A] truncate">{authUser.full_name}</span>
@@ -443,9 +464,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center gap-1.5 text-slate-600 text-[13px] hover:text-[#0F172A] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-100 border border-transparent hover:border-slate-200"
               >
-                <span className="text-slate-500 font-medium">{currentWorkspace ? currentWorkspace.name : "Personal"}</span>
+                <span className="text-slate-500 font-medium">{currentWorkspace ? currentWorkspace.name : "New Account"}</span>
                 <span className="text-slate-300">/</span> 
-                <span className="font-semibold text-[#0F172A]">{currentApp ? currentApp.name : "BREXAL"}</span>
+                <span className="font-semibold text-[#0F172A]">{currentApp ? currentApp.name : "Setup"}</span>
                 {currentApp && currentApp.role && (
                   <span className="ml-1 px-1.5 py-0.5 rounded text-[9.5px] bg-slate-100 text-slate-700 border border-slate-200 uppercase tracking-wider font-bold">
                     {currentApp.role}
@@ -509,7 +530,43 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+                {/* Development / Production Top Switcher */}
+                <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTopEnv("development")}
+                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                      topEnv === "development"
+                        ? "bg-[#111214] text-white shadow-2xs"
+                        : "text-slate-600 hover:text-[#111214]"
+                    }`}
+                  >
+                    Development
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTopEnv("production")}
+                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                      topEnv === "production"
+                        ? "bg-[#111214] text-white shadow-2xs"
+                        : "text-slate-600 hover:text-[#111214]"
+                    }`}
+                  >
+                    Production
+                  </button>
+                </div>
+
+                {/* Connect Button in Topbar */}
+                <button
+                  type="button"
+                  onClick={() => setConnectModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11.5px] font-bold text-[#111214] transition-colors cursor-pointer shadow-2xs"
+                >
+                  <Plug size={13} />
+                  <span className="hidden sm:inline">Connect</span>
+                </button>
+
                 {/* Active Role Badge in Topbar */}
                 <div
                   title={roleConfig.description}
@@ -586,11 +643,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   title={`${authUser.full_name} (${roleConfig.label})`}
                   className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition-all cursor-pointer shadow-xs"
                 >
-                  <img
-                    src={authUser.avatar_url || "/avatars/samarth.png"}
-                    alt={authUser.full_name}
-                    className="w-6 h-6 rounded-full object-cover border border-slate-200"
-                  />
+                  {authUser.avatar_url ? (
+                    <img
+                      src={authUser.avatar_url}
+                      alt={authUser.full_name}
+                      className="w-6 h-6 rounded-full object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <div className="w-6 h-6 rounded-full bg-[#111214] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {(authUser.full_name || authUser.email || "U").charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <span className="hidden lg:inline text-[12px] font-semibold text-[#111214] max-w-[120px] truncate">
                     {authUser.full_name}
                   </span>
@@ -685,6 +748,35 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   <button onClick={() => { setShowAppModal(false); setNewUrl(""); }} className="px-3 py-1.5 text-[13px] text-slate-600 hover:text-slate-900 transition">Cancel</button>
                   <button onClick={createApp} className="px-3.5 py-1.5 bg-[#0F172A] hover:bg-slate-800 text-white rounded-lg text-[13px] font-medium transition">Create App</button>
                 </div>
+              </div>
+            </div>
+          )}
+          {connectModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg font-extrabold text-[#111214]">
+                      Connect Backend &amp; Agent ({currentApp ? currentApp.name : "App"})
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Install the BREXAL server agent, backend error SDK, or OpenTelemetry variables in your project.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setConnectModalOpen(false)}
+                    className="p-2 rounded-lg text-slate-400 hover:text-[#111214] hover:bg-slate-100 cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <AgentConnectGuide
+                  appName={currentApp ? currentApp.name : "MyApp"}
+                  devKey={currentApp?.dev_api_key || currentApp?.client_key || ""}
+                  prodKey={currentApp?.prod_api_key || currentApp?.client_key || ""}
+                  defaultEnvironment={topEnv}
+                />
               </div>
             </div>
           )}

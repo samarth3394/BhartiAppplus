@@ -39,9 +39,9 @@ export default function DeveloperDashboard({
   const router = useRouter();
   const [bugs, setBugs] = useState<DevBug[]>([]);
   const [server, setServer] = useState<ServerMetrics>({
-    cpu_percent: 38,
-    ram_percent: 62,
-    disk_percent: 44,
+    cpu_percent: 0,
+    ram_percent: 0,
+    disk_percent: 0,
   });
 
   useEffect(() => {
@@ -61,8 +61,8 @@ export default function DeveloperDashboard({
           if (typeof sData.cpu_percent === "number") {
             setServer({
               cpu_percent: Math.round(sData.cpu_percent),
-              ram_percent: Math.round(sData.ram_percent ?? sData.memory_percent ?? 62),
-              disk_percent: Math.round(sData.disk_percent ?? 44),
+              ram_percent: Math.round(sData.ram_percent ?? sData.memory_percent ?? 0),
+              disk_percent: Math.round(sData.disk_percent ?? 0),
             });
           }
         }
@@ -73,36 +73,11 @@ export default function DeveloperDashboard({
     loadDevData();
   }, []);
 
-  const activeBugs = stats?.bugs?.active ?? 4;
-  const latencyMs = stats?.uptime?.response_time_ms ? stats.uptime.response_time_ms.toFixed(1) : "14.2";
-  const uptimePct = stats?.uptime?.percentage_24h ?? 99.99;
+  const activeBugs = stats?.bugs?.active ?? 0;
+  const latencyMs = stats?.uptime?.response_time_ms ? stats.uptime.response_time_ms.toFixed(1) : "—";
+  const uptimePct = stats?.uptime?.percentage_24h ?? 0;
 
-  const devBugQueue: DevBug[] =
-    bugs.length > 0
-      ? bugs.filter((b) => b.status !== "resolved").slice(0, 4)
-      : [
-          {
-            id: "BUG-104",
-            title: "Checkout webhook retry timeout on burst traffic",
-            severity: "critical",
-            status: "in_progress",
-            ai_root_cause: "Unbounded connection pool wait in httpx client during 500+ RPS spikes.",
-          },
-          {
-            id: "BUG-109",
-            title: "OTLP trace span attribute truncation on long SQL queries",
-            severity: "high",
-            status: "open",
-            ai_root_cause: "Span attribute serializer caps payload at 2KB before compression.",
-          },
-          {
-            id: "BUG-115",
-            title: "Redis cache fallback race condition on cold start",
-            severity: "medium",
-            status: "open",
-            ai_root_cause: "Missing async lock around initial cache warm-up coroutine.",
-          },
-        ];
+  const devBugQueue: DevBug[] = bugs.filter((b) => b.status !== "resolved").slice(0, 4);
 
   const kpis = [
     {
@@ -132,7 +107,7 @@ export default function DeveloperDashboard({
     {
       icon: Zap,
       label: "Uptime & Latency",
-      value: `${latencyMs}ms`,
+      value: latencyMs === "—" ? "—" : `${latencyMs}ms`,
       badge: `${uptimePct.toFixed(2)}% up`,
       badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
       detail: `Real-time probe for ${appName}`,

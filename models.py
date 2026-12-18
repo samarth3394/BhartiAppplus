@@ -166,8 +166,13 @@ class App(Base):
     workspace_id = Column(String(36), ForeignKey('workspaces.id'), nullable=True)
     name = Column(String(255), nullable=False)
     url = Column(String(500), default='')
+    production_url = Column(String(500), nullable=True)
+    github_repo = Column(String(255), nullable=True)
+    prod_monitoring_enabled = Column(Boolean, default=False)
     description = Column(Text, default='')
     client_key = Column(String(100), unique=True, default=generate_uuid)
+    dev_api_key = Column(String(100), unique=True, nullable=True, default=lambda: f"nv_dev_{uuid.uuid4().hex[:24]}")
+    prod_api_key = Column(String(100), unique=True, nullable=True, default=lambda: f"nv_prod_{uuid.uuid4().hex[:24]}")
     owner_id = Column(String(36), ForeignKey('users.id'), nullable=False)
     created_at = Column(DateTime, default=utc_now)
     is_active = Column(Boolean, default=True)
@@ -192,14 +197,29 @@ class App(Base):
     issues = relationship('Issue', back_populates='app', lazy='dynamic', cascade='all, delete-orphan')
     failure_predictions = relationship('FailurePrediction', back_populates='app', lazy='dynamic', cascade='all, delete-orphan')
 
+    def resolve_key_environment(self, api_key: str):
+        """Return 'development' or 'production' if api_key matches a dedicated env key, else None."""
+        if not api_key:
+            return None
+        if self.dev_api_key and api_key == self.dev_api_key:
+            return 'development'
+        if self.prod_api_key and api_key == self.prod_api_key:
+            return 'production'
+        return None
+
     def to_dict(self):
         return {
             'id': self.id,
             'workspace_id': self.workspace_id,
             'name': self.name,
             'url': self.url,
+            'production_url': self.production_url,
+            'github_repo': self.github_repo,
+            'prod_monitoring_enabled': bool(self.prod_monitoring_enabled) if self.prod_monitoring_enabled is not None else False,
             'description': self.description,
             'client_key': self.client_key,
+            'dev_api_key': self.dev_api_key,
+            'prod_api_key': self.prod_api_key,
             'owner_id': self.owner_id,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'is_active': self.is_active,
@@ -253,6 +273,7 @@ class UptimeCheck(Base):
     checked_at = Column(DateTime, default=utc_now, index=True)
     ssl_expiry_date = Column(DateTime, nullable=True)
     error_message = Column(Text, default='')
+    environment = Column(String(20), default='production', index=True)
 
     # Relationships
     app = relationship('App', back_populates='uptime_checks')
@@ -267,6 +288,7 @@ class UptimeCheck(Base):
             'checked_at': self.checked_at.isoformat() if self.checked_at else None,
             'ssl_expiry_date': self.ssl_expiry_date.isoformat() if self.ssl_expiry_date else None,
             'error_message': self.error_message,
+            'environment': self.environment or 'production',
         }
 
 
@@ -279,6 +301,7 @@ class UptimeIncident(Base):
     resolved_at = Column(DateTime, nullable=True)
     duration_seconds = Column(Integer, default=0)
     alert_sent = Column(Boolean, default=False)
+    environment = Column(String(20), default='production', index=True)
 
     # Relationships
     app = relationship('App', back_populates='uptime_incidents')
@@ -291,6 +314,7 @@ class UptimeIncident(Base):
             'resolved_at': self.resolved_at.isoformat() if self.resolved_at else None,
             'duration_seconds': self.duration_seconds,
             'alert_sent': self.alert_sent,
+            'environment': self.environment or 'production',
         }
 
 # ─── AI Incidents (Root Cause Analysis) ───────────────────────────────────
@@ -305,6 +329,7 @@ class AiIncident(Base):
     confidence = Column(Float, default=0.0)
     revenue_impact = Column(String(50), default='unknown')  # low, medium, high, critical
     raw_ai_response = Column(Text, default='')
+    environment = Column(String(20), default='production', index=True)
     created_at = Column(DateTime, default=utc_now)
 
     # Relationships
@@ -320,6 +345,7 @@ class AiIncident(Base):
             'confidence': self.confidence,
             'revenue_impact': self.revenue_impact,
             'raw_ai_response': self.raw_ai_response,
+            'environment': self.environment or 'production',
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -362,6 +388,8 @@ class Bug(Base):
     status = Column(Enum(BugStatusEnum), default=BugStatusEnum.open)
     reported_by = Column(String(36), ForeignKey('users.id'), nullable=True)
     is_automated = Column(Boolean, default=False)
+    environment = Column(String(20), nullable=True, default='production', index=True)
+    source_error_id = Column(String(36), nullable=True, index=True)
     metadata_json = Column(JSON, nullable=True)
     tags_json = Column(JSON, default=list)
     assigned_to = Column(String(36), ForeignKey('users.id'), nullable=True)
@@ -387,6 +415,8 @@ class Bug(Base):
             'status': self.status.value if self.status else None,
             'reported_by': self.reported_by,
             'is_automated': self.is_automated,
+            'environment': self.environment,
+            'source_error_id': self.source_error_id,
             'metadata_json': self.metadata_json,
             'assigned_to': self.assigned_to,
             'reporter': self.reporter.to_dict() if self.reporter else None,
@@ -585,6 +615,7 @@ class AppErrorLog(Base):
     line = Column(String(50), default='')
     column = Column(String(50), default='')
     user_agent = Column(String(500), default='')
+    environment = Column(String(20), default='production', index=True)
     metadata_json = Column(JSON, default=dict)
     timestamp = Column(DateTime, default=utc_now, index=True)
 
@@ -601,6 +632,7 @@ class AppErrorLog(Base):
             'line': self.line,
             'column': self.column,
             'user_agent': self.user_agent,
+            'environment': self.environment or 'production',
             'metadata': self.metadata_json,
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
         }
@@ -616,6 +648,7 @@ class ServerMetric(Base):
     cpu_percent = Column(Float, default=0.0)
     ram_percent = Column(Float, default=0.0)
     disk_percent = Column(Float, default=0.0)
+    environment = Column(String(20), default='production', index=True)
     timestamp = Column(DateTime, default=utc_now, index=True)
 
     # Relationships
@@ -628,6 +661,7 @@ class ServerMetric(Base):
             'cpu_percent': self.cpu_percent,
             'ram_percent': self.ram_percent,
             'disk_percent': self.disk_percent,
+            'environment': self.environment or 'production',
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
         }
 
@@ -728,6 +762,7 @@ class FailurePrediction(Base):
     trend_summary = Column(JSON, default=dict)
     action_suggested = Column(Text, default='')
     is_alert_sent = Column(Boolean, default=False)
+    environment = Column(String(20), default='production', index=True)
     created_at = Column(DateTime, default=utc_now)
 
     # Relationships
@@ -741,6 +776,7 @@ class FailurePrediction(Base):
             'trend_summary': self.trend_summary,
             'action_suggested': self.action_suggested,
             'is_alert_sent': self.is_alert_sent,
+            'environment': self.environment or 'production',
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -819,6 +855,7 @@ class OtelTraceSpan(Base):
     status_message = Column(Text, default='')
     duration_ms = Column(Float, default=0.0)
     attributes_json = Column(JSON, default=dict)
+    environment = Column(String(20), default='production', index=True)
     timestamp = Column(DateTime, default=utc_now, index=True)
 
     app = relationship('App')
@@ -837,6 +874,7 @@ class OtelTraceSpan(Base):
             'status_message': self.status_message,
             'duration_ms': self.duration_ms,
             'attributes': self.attributes_json or {},
+            'environment': self.environment or 'production',
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
         }
 
@@ -851,6 +889,7 @@ class OtelMetricPoint(Base):
     unit = Column(String(50), default='')
     value = Column(Float, default=0.0)
     attributes_json = Column(JSON, default=dict)
+    environment = Column(String(20), default='production', index=True)
     timestamp = Column(DateTime, default=utc_now, index=True)
 
     app = relationship('App')
@@ -864,6 +903,7 @@ class OtelMetricPoint(Base):
             'unit': self.unit,
             'value': self.value,
             'attributes': self.attributes_json or {},
+            'environment': self.environment or 'production',
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
         }
 
@@ -872,7 +912,16 @@ class OtelMetricPoint(Base):
 
 def init_db(db_uri):
     """Initialize the database and create all tables."""
-    engine = create_engine(db_uri, echo=False)
+    engine_kwargs = {"echo": False, "pool_pre_ping": True}
+    if not db_uri.startswith("sqlite"):
+        engine_kwargs.update({
+            "pool_recycle": 300,
+            "pool_size": 5,
+            "max_overflow": 10,
+        })
+        if "sslmode=" not in db_uri and "localhost" not in db_uri and "127.0.0.1" not in db_uri:
+            engine_kwargs["connect_args"] = {"sslmode": "require"}
+    engine = create_engine(db_uri, **engine_kwargs)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine)
     return engine, Session

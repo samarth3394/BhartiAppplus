@@ -8,8 +8,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, EmailStr
 from typing import Optional, Dict, Any
-from models import User, App, AppMember, UptimeCheck, UptimeIncident, Bug, MaintenanceTask, ActivityLog, ServerMetric, RoadmapFeature, FailurePrediction, generate_uuid
-from dependencies import get_db, get_current_user, verify_password, get_password_hash
+from models import User, App, AppMember, RoleEnum, UptimeCheck, UptimeIncident, Bug, MaintenanceTask, ActivityLog, ServerMetric, RoadmapFeature, FailurePrediction, generate_uuid
+from dependencies import get_db, get_current_user, verify_password, get_password_hash, check_app_role
 import json
 import io
 import os
@@ -319,11 +319,10 @@ async def update_notification_settings(data: NotificationSettingsRequest, reques
     app_id = request.cookies.get("current_app_id")
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+    check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
-    if app.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Only the app owner can change settings")
 
     settings = app.settings or {}
     if data.alert_email is not None:
@@ -371,11 +370,10 @@ async def update_team_defaults(data: TeamDefaultsRequest, request: Request, user
     app_id = request.cookies.get("current_app_id")
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+    check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
-    if app.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Only the app owner can change settings")
 
     settings = app.settings or {}
     if data.default_member_role is not None:
@@ -394,11 +392,10 @@ async def regenerate_api_key(request: Request, user: User = Depends(get_current_
     app_id = request.cookies.get("current_app_id")
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+    check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
-    if app.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Only the app owner can regenerate the key")
 
     app.client_key = generate_uuid()
     db.commit()
@@ -455,6 +452,7 @@ async def export_data(request: Request, user: User = Depends(get_current_user), 
     app_id = request.cookies.get("current_app_id")
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+    check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="App not found")

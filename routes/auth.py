@@ -6,7 +6,8 @@ from pydantic import BaseModel, EmailStr
 from models import User, utc_now
 from dependencies import (
     get_db, get_current_user, get_current_user_optional, 
-    verify_password, get_password_hash, create_access_token
+    verify_password, get_password_hash, create_access_token,
+    get_user_app_role, get_role_permissions
 )
 
 router = APIRouter(tags=["auth"])
@@ -54,9 +55,11 @@ async def register(data: RegisterRequest, response: Response, db: Session = Depe
     db.commit()
     db.refresh(user)
 
-    # Auto login
+    # Auto login (clear any stale app/workspace cookies from a previous session)
     access_token = create_access_token(data={"sub": str(user.id)})
     response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*24*7, path="/")
+    response.delete_cookie("current_app_id", path="/")
+    response.delete_cookie("current_workspace_id", path="/")
     
     return {"message": "Registration successful", "user": user.to_dict()}
 
@@ -71,6 +74,8 @@ async def login(data: LoginRequest, response: Response, db: Session = Depends(ge
 
     access_token = create_access_token(data={"sub": str(user.id)})
     response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*24*7, path="/")
+    response.delete_cookie("current_app_id", path="/")
+    response.delete_cookie("current_workspace_id", path="/")
     
     return {"message": "Login successful", "user": user.to_dict()}
 
@@ -78,11 +83,22 @@ async def login(data: LoginRequest, response: Response, db: Session = Depends(ge
 async def logout(response: Response, user: User = Depends(get_current_user)):
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("current_app_id", path="/")
+    response.delete_cookie("current_workspace_id", path="/")
     return {"message": "Logged out successfully"}
 
 @router.get("/api/auth/me")
-async def me(user: User = Depends(get_current_user)):
-    return {"user": user.to_dict()}
+async def me(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    app_id = request.cookies.get("current_app_id")
+    role = get_user_app_role(db, user, app_id)
+    rbac = get_role_permissions(role)
+    return {
+        "user": user.to_dict(),
+        "role": rbac["role"],
+        "role_label": rbac["label"],
+        "allowed_routes": rbac["allowed_routes"],
+        "permissions": rbac["permissions"],
+        "app_id": app_id,
+    }
 
 @router.put("/api/auth/me")
 async def update_profile(data: UpdateProfileRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):

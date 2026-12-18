@@ -43,19 +43,13 @@ export default function AdminDashboard({
   const router = useRouter();
   const [selectedMetricTab, setSelectedMetricTab] = useState<"throughput" | "latency" | "cpu">("throughput");
   const [copiedKey, setCopiedKey] = useState(false);
-  const [teamCount, setTeamCount] = useState<number>(6);
-  const [roleBreakdown, setRoleBreakdown] = useState<Record<string, number>>({
-    admin: 1,
-    project_manager: 1,
-    developer: 2,
-    tester: 1,
-    viewer: 1,
-  });
+  const [teamCount, setTeamCount] = useState<number>(0);
+  const [roleBreakdown, setRoleBreakdown] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const loadGovernance = async () => {
       try {
-        const res = await fetch(getApiUrl("/api/teams"), { credentials: "include" });
+        const res = await fetch(getApiUrl("/api/teams/members"), { credentials: "include" });
         if (res.ok) {
           const data = await res.json();
           const members: TeamMemberSummary[] = data.members || data.team || [];
@@ -79,12 +73,12 @@ export default function AdminDashboard({
   const activeBugs = stats?.bugs?.active ?? 0;
   const criticalBugs = stats?.bugs?.severity?.critical ?? 0;
   const highBugs = stats?.bugs?.severity?.high ?? 0;
-  const uptimePct = stats?.uptime?.percentage_24h ?? 99.99;
-  const isUp = stats?.uptime?.is_up ?? true;
-  const totalTasks = stats?.maintenance?.total_tasks ?? 1;
-  const sslDays = stats?.ssl?.days_remaining ?? 74;
-  const clientKey = stats?.app?.client_key || "bnx_live_94f8e2a1c7d04b3e";
-  const maskedKey = `${clientKey.slice(0, 10)}••••••••${clientKey.slice(-4)}`;
+  const uptimePct = stats?.uptime?.percentage_24h ?? 0;
+  const isUp = stats?.uptime?.is_up ?? false;
+  const totalTasks = stats?.maintenance?.total_tasks ?? 0;
+  const sslDays = stats?.ssl?.days_remaining ?? null;
+  const clientKey = stats?.app?.client_key || "";
+  const maskedKey = clientKey ? `${clientKey.slice(0, 10)}••••••••${clientKey.slice(-4)}` : "Not generated";
 
   const handleCopyKey = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -148,31 +142,7 @@ export default function AdminDashboard({
     },
   ];
 
-  const defaultActivities = [
-    {
-      id: "act-1",
-      title: "Autonomous Remediation: Scaled worker pool to absorb traffic spike",
-      user: "Brexal AI Copilot",
-      time: "10 mins ago",
-      statusColor: "bg-slate-1000",
-    },
-    {
-      id: "act-2",
-      title: "OTLP Telemetry Stream synchronized via /v1/traces & /v1/metrics",
-      user: "OpenTelemetry Collector",
-      time: "45 mins ago",
-      statusColor: "bg-[#111214]",
-    },
-    {
-      id: "act-3",
-      title: "SLA Error Budget check completed: 92.8% remaining for 30-day window",
-      user: "Revenue Observability",
-      time: "2 hours ago",
-      statusColor: "bg-slate-1000",
-    },
-  ];
-
-  const feed = activities.length > 0 ? activities : defaultActivities;
+  const feed = activities;
 
   const microservices = [
     { name: "OTLP Metrics Ingest", status: "Operational", uptime: `${otlp.metrics} pts`, latency: "/v1/metrics", icon: Gauge },
@@ -428,7 +398,7 @@ export default function AdminDashboard({
               <div>
                 <span className="text-[10px] uppercase font-mono font-bold text-slate-400 tracking-wider">Avg Latency</span>
                 <p className="text-base font-extrabold text-[#111214] font-mono mt-0.5">
-                  {stats?.uptime?.response_time_ms ? `${stats.uptime.response_time_ms.toFixed(1)} ms` : "12.4 ms"}
+                  {stats?.uptime?.response_time_ms ? `${stats.uptime.response_time_ms.toFixed(1)} ms` : "—"}
                 </p>
               </div>
               <div>

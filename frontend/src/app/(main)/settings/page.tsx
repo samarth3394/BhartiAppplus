@@ -1,43 +1,223 @@
 "use client";
 
-import React, { useState } from "react";
-import { Settings, User, Bell, Shield, Key, Download, Trash2, Smartphone, Globe, Mail, Webhook, Check, Sparkles } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {
+  Settings,
+  User,
+  Bell,
+  Shield,
+  Key,
+  Download,
+  Webhook,
+  Check,
+  Copy,
+  Code2,
+  Globe,
+  Terminal,
+  Radio,
+} from "lucide-react";
+import { getApiUrl } from "@/lib/api";
+
+type AppEnvironmentInfo = {
+  name: string;
+  api_key: string;
+  url: string;
+  monitoring_enabled: boolean;
+};
+
+type AppRecord = {
+  id: string;
+  name: string;
+  url: string;
+  production_url?: string | null;
+  prod_monitoring_enabled?: boolean;
+  description?: string;
+  client_key?: string;
+  dev_api_key?: string;
+  prod_api_key?: string;
+  is_active?: boolean;
+  settings?: Record<string, unknown>;
+  environments?: {
+    development: AppEnvironmentInfo;
+    production: AppEnvironmentInfo;
+  };
+};
+
+type SdkSnippets = {
+  middleware_js: string;
+  otlp_env: string;
+  nexvora_agent_py: string;
+  curl_test: string;
+};
+
+const DEFAULT_SNIPPETS: SdkSnippets = {
+  middleware_js: `// Nexvora Development Error & Telemetry Middleware
+window.addEventListener("error", (event) => {
+  fetch("/api/ingest/error", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Nexvora-Key": "nv_dev_demo_key"
+    },
+    body: JSON.stringify({
+      message: event.message || "Unhandled Error",
+      url: window.location.href,
+      stack: event.error?.stack || "",
+      environment: "development"
+    })
+  }).catch(() => {});
+});`,
+  otlp_env: `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:5000
+OTEL_EXPORTER_OTLP_HEADERS=X-Nexvora-Key=nv_dev_demo_key
+OTEL_RESOURCE_ATTRIBUTES=service.name=nexvora-app,deployment.environment=development`,
+  nexvora_agent_py: `# nexvora_agent.py — Lightweight Development System & Heartbeat Agent
+import time
+import psutil
+import requests
+
+API_URL = "http://127.0.0.1:5000/api/ingest/metrics"
+HEADERS = {
+    "Content-Type": "application/json",
+    "X-Nexvora-Key": "nv_dev_demo_key",
+}
+
+while True:
+    payload = {
+        "cpu_percent": psutil.cpu_percent(interval=1),
+        "ram_percent": psutil.virtual_memory().percent,
+        "disk_percent": psutil.disk_usage("/").percent,
+        "environment": "development",
+    }
+    try:
+        requests.post(API_URL, json=payload, headers=HEADERS, timeout=5)
+    except Exception as exc:
+        print("Nexvora agent error:", exc)
+    time.sleep(15)`,
+  curl_test: `curl -X POST "http://127.0.0.1:5000/api/ingest/error" -H "Content-Type: application/json" -H "X-Nexvora-Key: nv_dev_demo_key" -d '{"message": "Test development error", "environment": "development", "severity": "medium"}'`,
+};
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState("app");
   const [statusMessage, setStatusMessage] = useState("");
-  
+  const [errorMessage, setErrorMessage] = useState("");
+
+  // Current App State
+  const [currentApp, setCurrentApp] = useState<AppRecord | null>(null);
+  const [snippets, setSnippets] = useState<SdkSnippets>(DEFAULT_SNIPPETS);
+  const [activeSnippetTab, setActiveSnippetTab] = useState<keyof SdkSnippets>("nexvora_agent_py");
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
   // Profile State
-  const [profile, setProfile] = useState({ 
-    full_name: "Samarth Choudhar", 
-    email: "samarth@brexal.com", 
-    password: "", 
-    avatar_url: "/avatars/samarth.png" 
+  const [profile, setProfile] = useState({
+    full_name: "Samarth Choudhar",
+    email: "samarth@brexal.com",
+    password: "",
+    avatar_url: "",
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
   // App Settings State
-  const [appSettings, setAppSettings] = useState({ 
-    url: "https://api.brexal.com", 
-    description: "Enterprise AI Observability & Incident Autonomous Telemetry Mesh", 
-    monitoring_enabled: true, 
-    check_interval: 5, 
-    client_key: "brexal_live_sec_994a8e2b71c4f0",
-    logo_url: "", 
-    is_active: true
+  const [appSettings, setAppSettings] = useState({
+    name: "Bharti Nexus",
+    url: "http://localhost:3000",
+    production_url: "",
+    prod_monitoring_enabled: false,
+    description: "Enterprise AI Observability & Incident Autonomous Telemetry Mesh",
+    check_interval: 5,
+    client_key: "bnx_live_sec_994a8e2b71c4f0",
+    dev_api_key: "nv_dev_demo_994a8e2b71c4",
+    prod_api_key: "nv_prod_demo_994a8e2b71c4",
+    is_active: true,
   });
   const [savingApp, setSavingApp] = useState(false);
 
   // Notification Settings State
   const [notificationSettings, setNotificationSettings] = useState({
-    alert_email: true, 
+    alert_email: true,
     alert_email_address: "alerts@brexal.com",
-    alert_whatsapp: false, 
+    alert_whatsapp: false,
     alert_whatsapp_number: "+91 98765 43210",
-    weekly_cto_report: true, 
-    slack_webhook: "https://hooks.slack.com/services/T00/B00/brexal-ops"
+    weekly_cto_report: true,
+    slack_webhook: "https://hooks.slack.com/services/T00/B00/brexal-ops",
   });
   const [savingNotifications, setSavingNotifications] = useState(false);
+
+  useEffect(() => {
+    const loadAppAndSnippets = async () => {
+      try {
+        const [meRes, appsRes] = await Promise.all([
+          fetch(getApiUrl("/api/auth/me"), { credentials: "include" }),
+          fetch(getApiUrl("/api/apps"), { credentials: "include" }),
+        ]);
+
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          const u = meData.user ?? meData;
+          if (u?.email) {
+            setProfile((prev) => ({
+              ...prev,
+              full_name: u.full_name || prev.full_name,
+              email: u.email,
+              avatar_url: u.avatar_url || prev.avatar_url,
+            }));
+          }
+        }
+
+        if (appsRes.ok) {
+          const data = await appsRes.json();
+          const list: AppRecord[] = data.apps || [];
+          const selected =
+            list.find((a) => a.id === data.current_app_id) || list[0] || null;
+
+          if (selected) {
+            setCurrentApp(selected);
+            setAppSettings({
+              name: selected.name || "Nexvora App",
+              url: selected.url || "http://localhost:3000",
+              production_url: selected.production_url || "",
+              prod_monitoring_enabled: Boolean(selected.prod_monitoring_enabled),
+              description: selected.description || "",
+              check_interval: Number(selected.settings?.check_interval || 5),
+              client_key: selected.client_key || "",
+              dev_api_key:
+                selected.dev_api_key ||
+                selected.environments?.development?.api_key ||
+                selected.client_key ||
+                "",
+              prod_api_key:
+                selected.prod_api_key ||
+                selected.environments?.production?.api_key ||
+                selected.client_key ||
+                "",
+              is_active: selected.is_active ?? true,
+            });
+
+            const snipRes = await fetch(
+              getApiUrl(`/api/apps/${selected.id}/sdk-snippet?environment=development`),
+              { credentials: "include" }
+            );
+            if (snipRes.ok) {
+              const snipData = await snipRes.json();
+              if (snipData?.snippets) {
+                setSnippets(snipData.snippets);
+              }
+            }
+          }
+        }
+      } catch {
+        // Keep graceful defaults when unauthenticated/offline
+      }
+    };
+    loadAppAndSnippets();
+  }, []);
+
+  const copyText = (label: string, text: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedField(label);
+      setTimeout(() => setCopiedField(null), 2000);
+    }
+  };
 
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,17 +226,49 @@ export default function SettingsPage() {
       setSavingProfile(false);
       setStatusMessage("Profile details updated successfully.");
       setTimeout(() => setStatusMessage(""), 3000);
-    }, 500);
+    }, 400);
   };
 
-  const saveApp = (e: React.FormEvent) => {
+  const saveApp = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingApp(true);
-    setTimeout(() => {
+    setErrorMessage("");
+    try {
+      if (currentApp) {
+        const res = await fetch(getApiUrl(`/api/apps/${currentApp.id}`), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            name: appSettings.name,
+            url: appSettings.url,
+            production_url: appSettings.production_url,
+            prod_monitoring_enabled: appSettings.prod_monitoring_enabled,
+            description: appSettings.description,
+            is_active: appSettings.is_active,
+            settings: { check_interval: appSettings.check_interval },
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          setErrorMessage(err.detail || "Failed to update application configuration.");
+          setSavingApp(false);
+          return;
+        }
+        const updated = await res.json();
+        if (updated?.app) setCurrentApp(updated.app);
+      }
+      setStatusMessage(
+        appSettings.prod_monitoring_enabled
+          ? "App settings saved — Production 24x7 monitoring enabled."
+          : "App settings saved — Development & Production environments updated."
+      );
+      setTimeout(() => setStatusMessage(""), 3500);
+    } catch {
+      setErrorMessage("Network error while saving application settings.");
+    } finally {
       setSavingApp(false);
-      setStatusMessage("Application configuration saved.");
-      setTimeout(() => setStatusMessage(""), 3000);
-    }, 500);
+    }
   };
 
   const saveNotifications = (e: React.FormEvent) => {
@@ -66,17 +278,7 @@ export default function SettingsPage() {
       setSavingNotifications(false);
       setStatusMessage("Alert routing and notification preferences updated.");
       setTimeout(() => setStatusMessage(""), 3000);
-    }, 500);
-  };
-
-  const regenerateKey = () => {
-    if (!confirm("Regenerating the API key will invalidate existing agent integrations. Continue?")) return;
-    setAppSettings(prev => ({
-      ...prev,
-      client_key: "brexal_live_sec_" + Math.random().toString(36).substring(2, 15)
-    }));
-    setStatusMessage("API key rotated. Remember to update your agent environment variables.");
-    setTimeout(() => setStatusMessage(""), 4000);
+    }, 400);
   };
 
   const exportData = () => {
@@ -85,7 +287,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "brexal-organization-export.json";
+    a.download = "nexvora-organization-export.json";
     a.click();
   };
 
@@ -96,22 +298,28 @@ export default function SettingsPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
-              Organization & Mesh Settings
+              App & Environment Settings
             </h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-              SOC-2 Verified
+              Dev / Prod Isolated
             </span>
           </div>
           <p className="text-[13.5px] text-[#425466]">
-            Configure your enterprise workspace, ingest tokens, alert dispatch channels, and team profiles.
+            Configure Development SDK & OTLP setup, Production Live URL monitoring, API keys, and alert channels.
           </p>
         </div>
       </div>
 
       {statusMessage && (
-        <div className="p-3.5 bg-emerald-50/90 border border-emerald-200/90 rounded-xl text-emerald-800 text-[12.5px] font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
+        <div className="p-3.5 bg-emerald-50/90 border border-emerald-200/90 rounded-xl text-emerald-800 text-[12.5px] font-semibold flex items-center gap-2.5 shadow-sm">
           <Check size={16} className="text-emerald-600 shrink-0" />
           <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-3.5 bg-rose-50/90 border border-rose-200/90 rounded-xl text-rose-800 text-[12.5px] font-semibold flex items-center gap-2.5 shadow-sm">
+          <span>{errorMessage}</span>
         </div>
       )}
 
@@ -119,50 +327,50 @@ export default function SettingsPage() {
         {/* Navigation Tabs */}
         <div className="w-full md:w-60 flex md:flex-col gap-1.5 shrink-0 overflow-x-auto pb-2 md:pb-0 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
           <button
-            onClick={() => setActiveTab("profile")}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
-              activeTab === "profile" 
-                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs" 
-                : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
-            }`}
-          >
-            <User size={16} className={activeTab === "profile" ? "text-[#111214]" : "text-slate-400"} /> Personal Profile
-          </button>
-          <button
             onClick={() => setActiveTab("app")}
             className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
-              activeTab === "app" 
-                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs" 
+              activeTab === "app"
+                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs"
                 : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
             }`}
           >
-            <Settings size={16} className={activeTab === "app" ? "text-[#111214]" : "text-slate-400"} /> Cluster Config
-          </button>
-          <button
-            onClick={() => setActiveTab("notifications")}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
-              activeTab === "notifications" 
-                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs" 
-                : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
-            }`}
-          >
-            <Bell size={16} className={activeTab === "notifications" ? "text-[#111214]" : "text-slate-400"} /> Alerts & Paging
+            <Settings size={16} className={activeTab === "app" ? "text-[#111214]" : "text-slate-400"} /> Environments & Setup
           </button>
           <button
             onClick={() => setActiveTab("security")}
             className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
-              activeTab === "security" 
-                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs" 
+              activeTab === "security"
+                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs"
                 : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
             }`}
           >
             <Shield size={16} className={activeTab === "security" ? "text-[#111214]" : "text-slate-400"} /> API Keys & Data
           </button>
           <button
+            onClick={() => setActiveTab("profile")}
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
+              activeTab === "profile"
+                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs"
+                : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
+            }`}
+          >
+            <User size={16} className={activeTab === "profile" ? "text-[#111214]" : "text-slate-400"} /> Personal Profile
+          </button>
+          <button
+            onClick={() => setActiveTab("notifications")}
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
+              activeTab === "notifications"
+                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs"
+                : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
+            }`}
+          >
+            <Bell size={16} className={activeTab === "notifications" ? "text-[#111214]" : "text-slate-400"} /> Alerts & Paging
+          </button>
+          <button
             onClick={() => setActiveTab("integrations")}
             className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all text-[13px] font-bold text-left cursor-pointer ${
-              activeTab === "integrations" 
-                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs" 
+              activeTab === "integrations"
+                ? "bg-[#111214]/10 text-[#111214] border border-[#111214]/20 shadow-xs"
                 : "text-[#425466] hover:text-[#0A2540] hover:bg-slate-50"
             }`}
           >
@@ -172,18 +380,306 @@ export default function SettingsPage() {
 
         {/* Content Area */}
         <div className="flex-1 w-full bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(10,37,64,0.03)] min-h-[480px]">
-          
+          {/* App & Environments Tab */}
+          {activeTab === "app" && (
+            <div className="p-6 sm:p-7 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                <div>
+                  <h2 className="text-[17px] font-extrabold text-[#0A2540]">
+                    {appSettings.name} — Environment Configuration
+                  </h2>
+                  <p className="text-[12.5px] text-[#425466]">
+                    Step 1 (Development SDK) and Step 4 (Production Live URL &amp; 24x7 Monitoring).
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 self-start sm:self-auto">
+                  {appSettings.prod_monitoring_enabled ? "Prod Monitoring: ON" : "Pre-Deploy Dev Mode"}
+                </span>
+              </div>
+
+              {/* Environment Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-[#FAFBFD] border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full">
+                      Development
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">Isolated from SLA</span>
+                  </div>
+                  <p className="text-[12.5px] text-[#425466]">
+                    Localhost &amp; staging telemetry. Errors and metrics never affect Production Health Score or Revenue Lost.
+                  </p>
+                  <div className="pt-1">
+                    <span className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">Dev API Key</span>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11.5px] font-mono text-[#0A2540] truncate">
+                        {appSettings.dev_api_key}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => copyText("dev_key", appSettings.dev_api_key)}
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-[#0A2540] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedField === "dev_key" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        {copiedField === "dev_key" ? "Copied" : "Copy"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#FAFBFD] border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                      Production
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      {appSettings.prod_monitoring_enabled ? "24x7 Active" : "Standby"}
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-[#425466]">
+                    Live deployment target. Drives Health Score (0-100), SLA Error Budget Burn Rate, and Revenue Lost.
+                  </p>
+                  <div className="pt-1">
+                    <span className="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">Prod API Key</span>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11.5px] font-mono text-[#0A2540] truncate">
+                        {appSettings.prod_api_key}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => copyText("prod_key", appSettings.prod_api_key)}
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-[#0A2540] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedField === "prod_key" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        {copiedField === "prod_key" ? "Copied" : "Copy"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Deployment Shift Form (Step 4) */}
+              <form onSubmit={saveApp} className="space-y-4 max-w-2xl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
+                      Development / Local App URL
+                    </label>
+                    <input
+                      type="text"
+                      value={appSettings.url}
+                      onChange={(e) => setAppSettings({ ...appSettings, url: e.target.value })}
+                      placeholder="http://localhost:3000"
+                      className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-mono font-semibold transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                      <Globe size={12} className="text-emerald-600" /> Production Live URL
+                    </label>
+                    <input
+                      type="url"
+                      value={appSettings.production_url}
+                      onChange={(e) => setAppSettings({ ...appSettings, production_url: e.target.value })}
+                      placeholder="https://api.yourapp.com"
+                      className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-mono font-semibold transition"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
+                    Application Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={appSettings.description}
+                    onChange={(e) => setAppSettings({ ...appSettings, description: e.target.value })}
+                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-semibold resize-none transition"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-[#FAFBFD] rounded-xl border border-slate-200/80">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Radio size={15} className={appSettings.prod_monitoring_enabled ? "text-emerald-600" : "text-slate-400"} />
+                      <span className="text-[13px] font-bold text-[#0A2540]">
+                        Enable 24x7 Production Monitoring
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-[#425466] mt-0.5">
+                      Run synthetic uptime probes against your Production Live URL and track SLA &amp; Revenue impact.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={appSettings.prod_monitoring_enabled}
+                    onChange={(e) =>
+                      setAppSettings({ ...appSettings, prod_monitoring_enabled: e.target.checked })
+                    }
+                    className="w-4 h-4 accent-[#111214] cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <button
+                    type="submit"
+                    disabled={savingApp}
+                    className="bg-[#111214] hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {savingApp ? "Saving..." : "Save Environment Config"}
+                  </button>
+                </div>
+              </form>
+
+              {/* Step 1: Development SDK / OTLP / nexvora_agent.py Snippets */}
+              <div className="pt-5 border-t border-slate-100 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-[15px] font-extrabold text-[#0A2540] flex items-center gap-2">
+                      <Code2 size={16} className="text-[#111214]" /> Development SDK &amp; Agent Setup
+                    </h3>
+                    <p className="text-[12px] text-[#425466]">
+                      Connect your local dev server with <code className="font-mono bg-slate-100 px-1 rounded">environment=&quot;development&quot;</code>.
+                    </p>
+                  </div>
+                  <div className="flex bg-[#FAFBFD] p-1 rounded-xl border border-slate-200/90 text-[11.5px] font-semibold">
+                    {(
+                      [
+                        { id: "nexvora_agent_py", label: "nexvora_agent.py" },
+                        { id: "middleware_js", label: "JS Middleware" },
+                        { id: "otlp_env", label: "OTLP Env" },
+                        { id: "curl_test", label: "cURL Test" },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveSnippetTab(tab.id)}
+                        className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                          activeSnippetTab === tab.id
+                            ? "bg-white text-[#0A2540] font-bold shadow-xs border border-slate-200/70"
+                            : "text-[#425466] hover:text-[#0A2540]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => copyText("snippet", snippets[activeSnippetTab])}
+                    className="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedField === "snippet" ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    {copiedField === "snippet" ? "Copied" : "Copy Snippet"}
+                  </button>
+                  <pre className="bg-[#0A2540] text-emerald-400 p-4 rounded-xl font-mono text-[12px] overflow-x-auto leading-relaxed border border-slate-800">
+                    {snippets[activeSnippetTab]}
+                  </pre>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Security & API Keys Tab */}
+          {activeTab === "security" && (
+            <div className="p-6 sm:p-7">
+              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">API Keys &amp; Ingestion Tokens</h2>
+              <div className="space-y-5 max-w-xl">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
+                    Development API Key (Isolated)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={appSettings.dev_api_key}
+                      className="flex-1 bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-xs font-mono font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => copyText("sec_dev", appSettings.dev_api_key)}
+                      className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedField === "sec_dev" ? <Check size={13} className="text-emerald-600" /> : <Key size={13} />}
+                      {copiedField === "sec_dev" ? "Copied" : "Copy Dev Key"}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
+                    Production API Key (SLA &amp; Revenue Telemetry)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={appSettings.prod_api_key}
+                      className="flex-1 bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-xs font-mono font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => copyText("sec_prod", appSettings.prod_api_key)}
+                      className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedField === "sec_prod" ? <Check size={13} className="text-emerald-600" /> : <Key size={13} />}
+                      {copiedField === "sec_prod" ? "Copied" : "Copy Prod Key"}
+                    </button>
+                  </div>
+                </div>
+
+                {appSettings.client_key && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
+                      Legacy Client Key (Backward Compatible)
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={appSettings.client_key}
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-600 rounded-xl py-2.5 px-3.5 text-xs font-mono"
+                    />
+                  </div>
+                )}
+
+                <div className="pt-5 border-t border-slate-100">
+                  <h3 className="text-[14.5px] font-bold text-[#0A2540] mb-1">Data Portability</h3>
+                  <p className="text-[12.5px] text-[#425466] mb-3.5">
+                    Export a complete JSON archive of all telemetry metrics, audit logs, and configurations.
+                  </p>
+                  <button
+                    onClick={exportData}
+                    className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download size={14} className="text-[#111214]" /> Export JSON Archive
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Profile Tab */}
           {activeTab === "profile" && (
             <div className="p-6 sm:p-7">
               <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">Personal Profile</h2>
-              
               <div className="flex items-center gap-4 mb-6 pb-6 border-b border-slate-100">
-                <img 
-                  src={profile.avatar_url || "/avatars/samarth.png"} 
-                  alt={profile.full_name} 
-                  className="w-16 h-16 rounded-full object-cover border-2 border-slate-200 shadow-2xs"
-                />
+                {profile.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.full_name}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-slate-200 shadow-2xs"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-full bg-[#111214] text-white text-xl font-extrabold flex items-center justify-center shrink-0">
+                    {(profile.full_name || profile.email || "U").charAt(0).toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <h3 className="text-base font-bold text-[#0A2540]">{profile.full_name}</h3>
                   <p className="text-xs text-[#425466] font-mono">{profile.email}</p>
@@ -212,92 +708,13 @@ export default function SettingsPage() {
                     className="w-full bg-slate-50 border border-slate-200 text-slate-500 rounded-xl py-2.5 px-3.5 outline-none text-sm font-mono cursor-not-allowed"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">Avatar Image URL</label>
-                  <input
-                    type="url"
-                    value={profile.avatar_url}
-                    onChange={(e) => setProfile({ ...profile, avatar_url: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-semibold transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">Change Password</label>
-                  <input
-                    type="password"
-                    placeholder="••••••••••••"
-                    value={profile.password}
-                    onChange={(e) => setProfile({ ...profile, password: e.target.value })}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-semibold transition"
-                  />
-                </div>
                 <div className="pt-2">
-                  <button 
-                    type="submit" 
-                    disabled={savingProfile} 
-                    className="bg-[#111214] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] cursor-pointer"
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="bg-[#111214] hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
                   >
                     {savingProfile ? "Saving..." : "Save Profile"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* App Settings Tab */}
-          {activeTab === "app" && (
-            <div className="p-6 sm:p-7">
-              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">Cluster & Telemetry Target</h2>
-              <form onSubmit={saveApp} className="space-y-4 max-w-lg">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">Production Ingress URL</label>
-                  <input
-                    type="url"
-                    value={appSettings.url}
-                    onChange={(e) => setAppSettings({ ...appSettings, url: e.target.value })}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-mono font-semibold transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">Cluster Description</label>
-                  <textarea
-                    rows={2}
-                    value={appSettings.description}
-                    onChange={(e) => setAppSettings({ ...appSettings, description: e.target.value })}
-                    className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 outline-none focus:border-[#111214] focus:bg-white focus:ring-2 focus:ring-[#111214]/15 text-sm font-semibold resize-none transition"
-                  />
-                </div>
-                <div className="pt-3 border-t border-slate-100 space-y-3">
-                  <div className="flex items-center justify-between p-3.5 bg-[#FAFBFD] rounded-xl border border-slate-200/80">
-                    <span className="text-[13px] font-bold text-[#0A2540]">Automated Heartbeat Checks</span>
-                    <input
-                      type="checkbox"
-                      checked={appSettings.monitoring_enabled}
-                      onChange={(e) => setAppSettings({ ...appSettings, monitoring_enabled: e.target.checked })}
-                      className="w-4 h-4 accent-[#111214] cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">Synthetic Probe Frequency</label>
-                    <select
-                      value={appSettings.check_interval}
-                      onChange={(e) => setAppSettings({ ...appSettings, check_interval: parseInt(e.target.value) })}
-                      className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-sm outline-none focus:border-[#111214] font-semibold"
-                    >
-                      <option value={1}>Every 1 Minute</option>
-                      <option value={5}>Every 5 Minutes</option>
-                      <option value={10}>Every 10 Minutes</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="pt-2">
-                  <button 
-                    type="submit" 
-                    disabled={savingApp} 
-                    className="bg-[#111214] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] cursor-pointer"
-                  >
-                    {savingApp ? "Saving..." : "Save Cluster Config"}
                   </button>
                 </div>
               </form>
@@ -307,13 +724,13 @@ export default function SettingsPage() {
           {/* Notifications Tab */}
           {activeTab === "notifications" && (
             <div className="p-6 sm:p-7">
-              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">Alert Dispatch & Paging Channels</h2>
+              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">Alert Dispatch &amp; Paging Channels</h2>
               <form onSubmit={saveNotifications} className="space-y-4 max-w-lg">
-                <div className="p-4.5 bg-[#FAFBFD] rounded-xl border border-slate-200/80 space-y-3">
+                <div className="p-4 bg-[#FAFBFD] rounded-xl border border-slate-200/80 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="text-[13.5px] font-bold text-[#0A2540]">Downtime Email Alerts</h4>
-                      <p className="text-[12px] text-[#425466]">Immediate notification when synthetic probes detect failure.</p>
+                      <p className="text-[12px] text-[#425466]">Immediate notification when production probes detect failure.</p>
                     </div>
                     <input
                       type="checkbox"
@@ -322,17 +739,15 @@ export default function SettingsPage() {
                       className="w-4 h-4 accent-[#111214] cursor-pointer"
                     />
                   </div>
-                  <div>
-                    <input
-                      type="email"
-                      value={notificationSettings.alert_email_address}
-                      onChange={(e) => setNotificationSettings({ ...notificationSettings, alert_email_address: e.target.value })}
-                      className="w-full bg-white border border-slate-200 text-[#0A2540] rounded-xl py-2 px-3 text-xs outline-none focus:border-[#111214] font-medium"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    value={notificationSettings.alert_email_address}
+                    onChange={(e) => setNotificationSettings({ ...notificationSettings, alert_email_address: e.target.value })}
+                    className="w-full bg-white border border-slate-200 text-[#0A2540] rounded-xl py-2 px-3 text-xs outline-none focus:border-[#111214] font-medium"
+                  />
                 </div>
 
-                <div className="p-4.5 bg-[#FAFBFD] rounded-xl border border-slate-200/80">
+                <div className="p-4 bg-[#FAFBFD] rounded-xl border border-slate-200/80">
                   <h4 className="text-[13.5px] font-bold text-[#0A2540] mb-1">Slack Incident Webhook</h4>
                   <p className="text-[12px] text-[#425466] mb-2.5">Pings #ops channel whenever high-severity incident triggers.</p>
                   <input
@@ -343,51 +758,14 @@ export default function SettingsPage() {
                   />
                 </div>
 
-                <button 
-                  type="submit" 
-                  disabled={savingNotifications} 
-                  className="bg-[#111214] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] cursor-pointer"
+                <button
+                  type="submit"
+                  disabled={savingNotifications}
+                  className="bg-[#111214] hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition shadow-xs cursor-pointer"
                 >
                   {savingNotifications ? "Saving..." : "Save Preferences"}
                 </button>
               </form>
-            </div>
-          )}
-
-          {/* Security & API Keys Tab */}
-          {activeTab === "security" && (
-            <div className="p-6 sm:p-7">
-              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">API Keys & Ingestion Tokens</h2>
-              <div className="space-y-6 max-w-xl">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">Primary Ingestion Key</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={appSettings.client_key}
-                      className="flex-1 bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-xs font-mono font-bold"
-                    />
-                    <button
-                      onClick={regenerateKey}
-                      className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Key size={13} /> Rotate Key
-                    </button>
-                  </div>
-                </div>
-
-                <div className="pt-5 border-t border-slate-100">
-                  <h3 className="text-[14.5px] font-bold text-[#0A2540] mb-1">Data Portability</h3>
-                  <p className="text-[12.5px] text-[#425466] mb-3.5">Export a complete JSON archive of all telemetry metrics, audit logs, and configurations.</p>
-                  <button
-                    onClick={exportData}
-                    className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Download size={14} className="text-[#111214]" /> Export JSON Archive
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 
@@ -397,22 +775,21 @@ export default function SettingsPage() {
               <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">Enterprise CI/CD Integrations</h2>
               <div className="p-5 bg-[#FAFBFD] rounded-2xl border border-slate-200/80 max-w-xl space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <Webhook size={18} className="text-[#111214]" />
-                  <h4 className="font-bold text-[14.5px] text-[#0A2540]">GitHub & GitLab Deployment Webhooks</h4>
+                  <Terminal size={18} className="text-[#111214]" />
+                  <h4 className="font-bold text-[14.5px] text-[#0A2540]">GitHub &amp; GitLab Deployment Webhooks</h4>
                 </div>
                 <p className="text-[12.5px] text-[#425466] leading-relaxed">
-                  Correlate git commits and container deployments with production latency spikes and error cascades automatically.
+                  Automatically move linked Kanban tasks to Review/Done on PR events and correlate commits with production incidents.
                 </p>
                 <input
                   type="text"
                   readOnly
-                  value="https://api.brexal.com/v1/integrations/github"
+                  value="/api/github/webhook"
                   className="w-full bg-white border border-slate-200 text-[#0A2540] rounded-xl py-2 px-3 text-xs font-mono font-bold"
                 />
               </div>
             </div>
           )}
-
         </div>
       </div>
     </div>

@@ -147,8 +147,8 @@ const DEFAULT_ACTIVITIES = [
 ];
 
 export default function TeamsPage() {
-  const [members, setMembers] = useState<any[]>(DEFAULT_MEMBERS);
-  const [activities, setActivities] = useState<any[]>(DEFAULT_ACTIVITIES);
+  const [members, setMembers] = useState<any[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("developer");
@@ -161,49 +161,31 @@ export default function TeamsPage() {
         fetch(getApiUrl("/api/teams/activity"), { credentials: "include" })
       ]);
 
-      let combinedMembers = [...DEFAULT_MEMBERS];
       if (membersRes.ok) {
         const mData = await membersRes.json();
-        if (mData.members && mData.members.length > 0) {
-          const serverUser = mData.members[0];
-          combinedMembers = [
-            {
-              id: serverUser.id || "mem-owner",
-              user: {
-                full_name: serverUser.user?.full_name || "Samarth Choudhar",
-                email: serverUser.user?.email || "samarth@brexal.com",
-                avatar_url: serverUser.user?.avatar_url || "/avatars/samarth.png"
-              },
-              role: serverUser.role || "admin",
-              title: "Founder & Lead Architect",
-              is_owner: true,
-              is_pending: false,
-              online: true
-            },
-            ...DEFAULT_MEMBERS.slice(1)
-          ];
-        }
+        setMembers(Array.isArray(mData.members) ? mData.members : []);
+      } else {
+        setMembers([]);
       }
-      setMembers(combinedMembers);
 
-      let combinedActivities = [...DEFAULT_ACTIVITIES];
       if (activitiesRes.ok) {
         const aData = await activitiesRes.json();
-        if (aData.activities && aData.activities.length > 0) {
-          const serverActs = aData.activities.map((act: any) => ({
-            ...act,
-            user: {
-              full_name: act.user_name || act.user?.full_name || "Samarth Choudhar",
-              avatar_url: "/avatars/samarth.png"
-            }
-          }));
-          combinedActivities = [...serverActs, ...DEFAULT_ACTIVITIES];
-        }
+        const serverActs = Array.isArray(aData.activities)
+          ? aData.activities.map((act: any) => ({
+              ...act,
+              user: {
+                full_name: act.user_name || act.user?.full_name || "Team Member",
+                avatar_url: act.user?.avatar_url || null,
+              },
+            }))
+          : [];
+        setActivities(serverActs);
+      } else {
+        setActivities([]);
       }
-      setActivities(combinedActivities);
-    } catch (err) {
-      setMembers(DEFAULT_MEMBERS);
-      setActivities(DEFAULT_ACTIVITIES);
+    } catch {
+      setMembers([]);
+      setActivities([]);
     } finally {
       setLoading(false);
     }

@@ -18,9 +18,24 @@ export type RevenueImpactData = {
 
 export type DashboardStatsResponse = {
   has_app: boolean;
+  has_workspace?: boolean;
+  workspaces?: Array<{ id: string; name: string }>;
   current_user_role?: string;
   role?: string;
-  app?: { id: string; name: string; url: string; client_key?: string };
+  app?: {
+    id: string;
+    name: string;
+    url: string;
+    production_url?: string | null;
+    prod_monitoring_enabled?: boolean;
+    client_key?: string;
+    dev_api_key?: string;
+    prod_api_key?: string;
+  };
+  development?: {
+    errors_count: number;
+    bugs_count: number;
+  };
   health_score?: number | { total?: number; score?: number; value?: number };
   bugs?: { total: number; active: number; resolved: number; severity: Record<string, number> };
   uptime?: {
@@ -73,7 +88,7 @@ export function parseHealthScore(raw: unknown): number {
     if (typeof candidate === "number" && !Number.isNaN(candidate)) return candidate;
   }
   const num = Number(raw);
-  return Number.isFinite(num) && num > 0 ? num : 98;
+  return Number.isFinite(num) && num >= 0 ? num : 0;
 }
 
 export function formatMoney(amount: number, currency = "USD"): string {
@@ -82,16 +97,16 @@ export function formatMoney(amount: number, currency = "USD"): string {
 }
 
 export const DEFAULT_REVENUE_IMPACT: RevenueImpactData = {
-  hourly_revenue: 14500,
+  hourly_revenue: 0,
   currency: "USD",
   sla_target_pct: 99.9,
   allowed_downtime_minutes_30d: 43.2,
   downtime_minutes_7d: 0,
-  downtime_minutes_30d: 3.1,
-  sla_burn_rate_pct: 7.2,
-  sla_remaining_minutes: 40.1,
+  downtime_minutes_30d: 0,
+  sla_burn_rate_pct: 0,
+  sla_remaining_minutes: 43.2,
   revenue_lost_7d: 0,
-  revenue_lost_30d: 749,
+  revenue_lost_30d: 0,
   active_revenue_at_risk_per_hour: 0,
   open_bug_exposure_per_hour: 0,
   has_active_incident: false,

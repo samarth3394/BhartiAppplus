@@ -59,6 +59,7 @@ def generate_cto_summary(session, app_id):
         
     from models import App, Bug, UptimeCheck, MaintenanceTask, UptimeIncident
     from datetime import datetime, timedelta, timezone
+    from sqlalchemy import or_
     
     # Gather Data
     app = session.query(App).filter_by(id=app_id).first()
@@ -71,21 +72,29 @@ def generate_cto_summary(session, app_id):
     now = datetime.now(timezone.utc)
     seven_days_ago = now - timedelta(days=7)
     
-    recent_bugs = session.query(Bug).filter_by(app_id=app_id).order_by(Bug.created_at.desc()).limit(10).all()
-    recent_uptime = session.query(UptimeCheck).filter_by(app_id=app_id).order_by(UptimeCheck.checked_at.desc()).limit(10).all()
+    recent_bugs = session.query(Bug).filter(
+        Bug.app_id == app_id,
+        or_(Bug.environment == "production", Bug.environment.is_(None)),
+    ).order_by(Bug.created_at.desc()).limit(10).all()
+    recent_uptime = session.query(UptimeCheck).filter(
+        UptimeCheck.app_id == app_id,
+        or_(UptimeCheck.environment == "production", UptimeCheck.environment.is_(None)),
+    ).order_by(UptimeCheck.checked_at.desc()).limit(10).all()
     tasks = session.query(MaintenanceTask).filter_by(app_id=app_id, is_active=True).all()
     
-    # Calculate Weekly Downtime
+    # Calculate Weekly Downtime (production only)
     incidents = session.query(UptimeIncident).filter(
         UptimeIncident.app_id == app_id,
-        UptimeIncident.started_at >= seven_days_ago
+        UptimeIncident.started_at >= seven_days_ago,
+        or_(UptimeIncident.environment == "production", UptimeIncident.environment.is_(None)),
     ).all()
     
     total_downtime_seconds = sum([i.duration_seconds for i in incidents if i.duration_seconds])
     # Also add active incident duration if still down
     active_incident = session.query(UptimeIncident).filter(
         UptimeIncident.app_id == app_id,
-        UptimeIncident.resolved_at.is_(None)
+        UptimeIncident.resolved_at.is_(None),
+        or_(UptimeIncident.environment == "production", UptimeIncident.environment.is_(None)),
     ).first()
     if active_incident:
         active_dur = (now - active_incident.started_at).total_seconds()

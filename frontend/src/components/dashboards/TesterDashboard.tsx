@@ -49,27 +49,13 @@ export default function TesterDashboard({
     loadQa();
   }, []);
 
-  const verificationQueue: QaBug[] =
-    qaBugs.length > 0
-      ? qaBugs
-      : [
-          { id: "BUG-112", title: "CSV export missing timezone offset header", severity: "medium", status: "testing", environment: "Staging" },
-          { id: "BUG-118", title: "Session cookie refresh on Safari 17 mobile", severity: "high", status: "testing", environment: "QA-Env-2" },
-          { id: "BUG-121", title: "Pagination reset when filtering critical incidents", severity: "low", status: "open", environment: "Staging" },
-        ];
+  const verificationQueue: QaBug[] = qaBugs;
 
-  const uptimePct = stats?.uptime?.percentage_24h ?? 99.99;
-  const isUp = stats?.uptime?.is_up ?? true;
+  const uptimePct = stats?.uptime?.percentage_24h ?? 0;
+  const isUp = stats?.uptime?.is_up ?? false;
   const activeIncidents = stats?.incidents?.active ?? 0;
 
-  const reproLogs =
-    activities.length > 0
-      ? activities.slice(0, 4)
-      : [
-          { id: "qa-1", title: "Verified patch #PR-412 on Staging: HTTP 200 OK (18ms)", user: "QA Runner", time: "12 mins ago", statusColor: "bg-slate-1000" },
-          { id: "qa-2", title: "Reproduced timeout on /api/v1/export with 5k rows", user: "Playwright E2E", time: "38 mins ago", statusColor: "bg-slate-1000" },
-          { id: "qa-3", title: "Smoke suite passed: 42/42 assertions green", user: "CI Pipeline", time: "1 hour ago", statusColor: "bg-[#111214]" },
-        ];
+  const reproLogs = activities.slice(0, 4);
 
   const kpis = [
     {
@@ -91,18 +77,18 @@ export default function TesterDashboard({
     {
       icon: BugIcon,
       label: "Active Bugs",
-      value: String(stats?.bugs?.active ?? 4),
+      value: String(stats?.bugs?.active ?? 0),
       badge: "Tracked",
       badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
-      detail: `${stats?.bugs?.resolved ?? 9} resolved this cycle`,
+      detail: `${stats?.bugs?.resolved ?? 0} resolved this cycle`,
     },
     {
       icon: FileText,
-      label: "Test Pass Rate",
-      value: "97.6%",
-      badge: "Smoke Green",
+      label: "OTLP Error Spans",
+      value: String(stats?.otlp?.error_spans ?? 0),
+      badge: `${stats?.otlp?.spans ?? 0} spans`,
       badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
-      detail: "42/43 automated checks passing",
+      detail: `${stats?.otlp?.metrics ?? 0} metric points recorded`,
     },
   ];
 

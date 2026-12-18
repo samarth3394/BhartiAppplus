@@ -147,7 +147,7 @@ const DEFAULT_KANBAN_ISSUES: Issue[] = [
 ];
 
 export default function KanbanPage() {
-  const [issues, setIssues] = useState<Issue[]>(DEFAULT_KANBAN_ISSUES);
+  const [issues, setIssues] = useState<Issue[]>([]);
   const [columns, setColumns] = useState<ColumnDef[]>(DEFAULT_COLUMNS);
   const [loading, setLoading] = useState(false);
   const [draggedIssueId, setDraggedIssueId] = useState<string | null>(null);
@@ -173,7 +173,7 @@ export default function KanbanPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.issues && data.issues.length > 0) {
+        if (Array.isArray(data.issues)) {
           setIssues(data.issues);
         }
       }

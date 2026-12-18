@@ -10,7 +10,7 @@ from typing import Optional
 from models import (
     App, AppMember, User, RoleEnum, ActivityLog
 )
-from dependencies import get_db, get_current_user, get_current_user_optional
+from dependencies import get_db, get_current_user, get_current_user_optional, check_app_role, get_user_app_role
 
 router = APIRouter(tags=["teams"])
 templates = Jinja2Templates(directory="templates")
@@ -29,6 +29,8 @@ async def list_members(request: Request, user: User = Depends(get_current_user),
     app_id = request.cookies.get('current_app_id')
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -71,16 +73,16 @@ async def invite_member(data: InviteMemberRequest, request: Request, user: User 
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
 
-    if app.owner_id != user.id:
-        member = db.query(AppMember).filter(AppMember.app_id == app_id, AppMember.user_id == user.id, AppMember.role.in_([RoleEnum.admin, RoleEnum.project_manager])).first()
-        if not member:
-            raise HTTPException(status_code=403, detail="Only admins and project managers can invite members")
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
     email = data.email.lower().strip()
     try:
         role = RoleEnum(data.role)
     except ValueError:
         role = RoleEnum.developer
+
+    if role == RoleEnum.admin and get_user_app_role(db, user, app_id) != RoleEnum.admin.value:
+        raise HTTPException(status_code=403, detail="Only admins can invite admin members")
 
     existing_user = db.query(User).filter(User.email == email).first()
     if existing_user:
@@ -135,10 +137,7 @@ async def update_member_role(member_id: str, data: UpdateRoleRequest, request: R
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
         
-    if app.owner_id != user.id:
-        admin_member = db.query(AppMember).filter(AppMember.app_id == app_id, AppMember.user_id == user.id, AppMember.role == RoleEnum.admin).first()
-        if not admin_member:
-            raise HTTPException(status_code=403, detail="Only the owner or admins can change roles")
+    check_app_role(db, user, app_id, [RoleEnum.admin])
 
     member = db.query(AppMember).filter(AppMember.id == member_id, AppMember.app_id == app_id).first()
     if not member:
@@ -168,9 +167,10 @@ async def remove_member(member_id: str, request: Request, user: User = Depends(g
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
+    check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
-    if not app or app.owner_id != user.id:
-        raise HTTPException(status_code=403, detail="Only the owner can remove members")
+    if not app:
+        raise HTTPException(status_code=404, detail="App not found")
 
     member = db.query(AppMember).filter(AppMember.id == member_id, AppMember.app_id == app_id).first()
     if not member:
@@ -194,6 +194,8 @@ async def team_activity(request: Request, user_id: Optional[str] = None, entity_
     app_id = request.cookies.get('current_app_id')
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
     query = db.query(ActivityLog).filter(ActivityLog.app_id == app_id)
 

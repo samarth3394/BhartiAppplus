@@ -105,7 +105,7 @@ const DEFAULT_ROADMAP_FEATURES: RoadmapFeature[] = [
 ];
 
 export default function RoadmapPage() {
-  const [features, setFeatures] = useState<RoadmapFeature[]>(DEFAULT_ROADMAP_FEATURES);
+  const [features, setFeatures] = useState<RoadmapFeature[]>([]);
   const [loading, setLoading] = useState(false);
   const [showFeatureModal, setShowFeatureModal] = useState(false);
   const [newFeature, setNewFeature] = useState({ title: '', description: '', status: 'planned', priority: 'medium' });
@@ -116,11 +116,7 @@ export default function RoadmapPage() {
       const res = await fetch(getApiUrl("/api/roadmap"), { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
-        if (data.features && data.features.length > 0) {
-          setFeatures(data.features);
-        } else {
-          setFeatures(DEFAULT_ROADMAP_FEATURES);
-        }
+        setFeatures(Array.isArray(data.features) ? data.features : []);
         if (data.user_role) setUserRole(data.user_role);
       }
     } catch (err) {

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel
 from typing import Optional
@@ -13,8 +14,10 @@ router = APIRouter(tags=["uptime"])
 templates = Jinja2Templates(directory="templates")
 
 class ConfigureMonitoringRequest(BaseModel):
-    url: Optional[str] = ""
-    monitoring_enabled: Optional[bool] = True
+    url: Optional[str] = None
+    production_url: Optional[str] = None
+    monitoring_enabled: Optional[bool] = None
+    prod_monitoring_enabled: Optional[bool] = None
 
 
 # Removed HTML Route
@@ -43,18 +46,22 @@ async def uptime_status(request: Request, user: User = Depends(get_current_user)
     app = _get_current_app_or_fallback(request, user, db)
     app_id = app.id
 
-    # Latest check
-    latest = db.query(UptimeCheck).filter(UptimeCheck.app_id == app_id).order_by(
+    # Latest check (production only)
+    latest = db.query(UptimeCheck).filter(
+        UptimeCheck.app_id == app_id,
+        or_(UptimeCheck.environment == "production", UptimeCheck.environment.is_(None)),
+    ).order_by(
         UptimeCheck.checked_at.desc()
     ).first()
 
-    # Active incident
+    # Active incident (production only)
     active_incident = db.query(UptimeIncident).filter(
         UptimeIncident.app_id == app_id,
-        UptimeIncident.resolved_at.is_(None)
+        UptimeIncident.resolved_at.is_(None),
+        or_(UptimeIncident.environment == "production", UptimeIncident.environment.is_(None)),
     ).first()
 
-    # Stats for different periods
+    # Stats for different periods (production only)
     now = datetime.now(timezone.utc)
     periods = {'24h': 24, '7d': 168, '30d': 720}
     stats = {}
@@ -62,7 +69,8 @@ async def uptime_status(request: Request, user: User = Depends(get_current_user)
         since = now - timedelta(hours=hours)
         checks = db.query(UptimeCheck).filter(
             UptimeCheck.app_id == app_id,
-            UptimeCheck.checked_at >= since
+            UptimeCheck.checked_at >= since,
+            or_(UptimeCheck.environment == "production", UptimeCheck.environment.is_(None)),
         ).all()
         if checks:
             up_count = sum(1 for c in checks if c.is_up)
@@ -96,7 +104,8 @@ async def uptime_history(request: Request, period: str = "24h", user: User = Dep
     since = datetime.now(timezone.utc) - timedelta(hours=hours)
     checks = db.query(UptimeCheck).filter(
         UptimeCheck.app_id == app_id,
-        UptimeCheck.checked_at >= since
+        UptimeCheck.checked_at >= since,
+        or_(UptimeCheck.environment == "production", UptimeCheck.environment.is_(None)),
     ).order_by(UptimeCheck.checked_at.asc()).all()
 
     return {
@@ -111,7 +120,8 @@ async def uptime_incidents(request: Request, user: User = Depends(get_current_us
     app_id = app.id
 
     incidents = db.query(UptimeIncident).filter(
-        UptimeIncident.app_id == app_id
+        UptimeIncident.app_id == app_id,
+        or_(UptimeIncident.environment == "production", UptimeIncident.environment.is_(None)),
     ).order_by(UptimeIncident.started_at.desc()).limit(50).all()
 
     result = []
@@ -132,11 +142,18 @@ async def configure_monitoring(data: ConfigureMonitoringRequest, request: Reques
     if app.owner_id != user.id:
         raise HTTPException(status_code=403, detail="Only the app owner can change monitoring settings")
 
-    if data.url:
+    if data.url is not None and data.url.strip():
         app.url = data.url.strip()
+    if data.production_url is not None:
+        app.production_url = data.production_url.strip() or None
+    if data.prod_monitoring_enabled is not None:
+        app.prod_monitoring_enabled = bool(data.prod_monitoring_enabled)
 
     settings = app.settings or {}
-    settings['monitoring_enabled'] = data.monitoring_enabled
+    if data.monitoring_enabled is not None:
+        settings['monitoring_enabled'] = bool(data.monitoring_enabled)
+    elif data.prod_monitoring_enabled is not None:
+        settings['monitoring_enabled'] = bool(data.prod_monitoring_enabled)
     app.settings = settings
     
     from sqlalchemy.orm.attributes import flag_modified

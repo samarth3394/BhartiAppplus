@@ -34,7 +34,7 @@ function RegisterContent() {
       const data = await res.json();
 
       if (res.ok) {
-        router.push("/dashboard");
+        router.push("/onboarding");
       } else {
         setError(data.error || data.detail || "Registration failed. Please verify your details.");
       }

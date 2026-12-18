@@ -57,7 +57,7 @@ const DEFAULT_MESSAGES: ChatMessage[] = [
 ];
 
 export default function InboxPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>(DEFAULT_MESSAGES);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 

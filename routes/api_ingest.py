@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request, Depends, HTTPException, status, Header
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from typing import Optional, Any
@@ -24,16 +25,29 @@ class ErrorIngestRequest(BaseModel):
     timestamp: Optional[str] = None
     auto_create_bug: Optional[bool] = False
     severity: Optional[str] = "high"
+    environment: Optional[str] = None
 
 
 class MetricsIngestRequest(BaseModel):
     cpu_percent: Optional[float] = 0.0
     ram_percent: Optional[float] = 0.0
     disk_percent: Optional[float] = 0.0
+    environment: Optional[str] = None
 
 
-def _resolve_app_from_headers(request: Request, db: Session, x_nexvora_key: Optional[str] = None) -> App:
-    """Resolve App from X-Nexvora-Key, X-Brexal-Key, api-key, or Authorization: Bearer <key>."""
+def _normalize_environment(raw_env: Optional[str]) -> Optional[str]:
+    if not raw_env:
+        return None
+    val = str(raw_env).strip().lower()
+    if val in ("dev", "development", "local"):
+        return "development"
+    if val in ("prod", "production", "live"):
+        return "production"
+    return None
+
+
+def _resolve_app_from_headers(request: Request, db: Session, x_nexvora_key: Optional[str] = None) -> tuple[App, Optional[str]]:
+    """Resolve App and optional key-bound environment from X-Nexvora-Key, X-Brexal-Key, api-key, or Authorization: Bearer <key>."""
     key = (
         x_nexvora_key
         or request.headers.get("X-Brexal-Key")
@@ -50,10 +64,40 @@ def _resolve_app_from_headers(request: Request, db: Session, x_nexvora_key: Opti
             detail="Missing client key (provide X-Nexvora-Key, api-key, or Authorization: Bearer <key>)",
         )
 
-    app = db.query(App).filter(App.client_key == key).first()
+    app = db.query(App).filter(
+        or_(
+            App.client_key == key,
+            App.dev_api_key == key,
+            App.prod_api_key == key,
+        )
+    ).first()
     if not app:
         raise HTTPException(status_code=401, detail="Invalid client key")
-    return app
+    return app, app.resolve_key_environment(key)
+
+
+def _query_env(request: Request) -> Optional[str]:
+    qp = getattr(request, "query_params", None)
+    return qp.get("environment") if qp else None
+
+
+def _resolve_environment(
+    explicit_env: Optional[str],
+    key_env: Optional[str],
+    resource_attrs: list[dict] | None = None,
+    default: str = "production",
+) -> str:
+    norm = _normalize_environment(explicit_env)
+    if norm:
+        return norm
+    if resource_attrs:
+        attr_env = _extract_otlp_attr(resource_attrs, "deployment.environment", "") or _extract_otlp_attr(resource_attrs, "environment", "")
+        norm_attr = _normalize_environment(attr_env)
+        if norm_attr:
+            return norm_attr
+    if key_env in ("development", "production"):
+        return key_env
+    return default
 
 
 def _extract_otlp_attr(attrs: list[dict] | None, key: str, default: str = "") -> str:
@@ -99,7 +143,16 @@ def _numeric_datapoint_value(dp: dict) -> float:
     return 0.0
 
 
-def _auto_create_self_healing_bug(db: Session, app: App, title: str, stack_trace: str, url: str = "", severity_str: str = "high") -> Bug:
+def _auto_create_self_healing_bug(
+    db: Session,
+    app: App,
+    title: str,
+    stack_trace: str,
+    url: str = "",
+    severity_str: str = "high",
+    environment: str = "production",
+    source_error_id: Optional[str] = None,
+) -> Bug:
     from services.ai_service import generate_fix_diff
     try:
         sev = SeverityEnum(severity_str)
@@ -110,25 +163,29 @@ def _auto_create_self_healing_bug(db: Session, app: App, title: str, stack_trace
     bug = Bug(
         app_id=app.id,
         title=title[:480],
-        description=f"Auto-captured error on `{url or 'runtime'}`.\n\n```\n{stack_trace[:3000]}\n```",
+        description=f"Auto-captured {environment} error on `{url or 'runtime'}`.\n\n```\n{stack_trace[:3000]}\n```",
         severity=sev,
         status=BugStatusEnum.open,
         is_automated=True,
-        tags_json=["auto-captured", "self-healing-ready"],
-        metadata_json={"stack_trace": stack_trace[:4000], "url": url, "ai_fix": ai_fix},
+        environment=environment,
+        source_error_id=source_error_id,
+        tags_json=["auto-captured", "self-healing-ready", environment],
+        metadata_json={"stack_trace": stack_trace[:4000], "url": url, "ai_fix": ai_fix, "environment": environment},
     )
     db.add(bug)
     return bug
 
 
 @router.post("/api/ingest/error", status_code=status.HTTP_201_CREATED)
+@router.post("/api/ingest/logs", status_code=status.HTTP_201_CREATED)
 async def ingest_error(
     data: ErrorIngestRequest,
     request: Request,
     x_nexvora_key: str = Header(None, alias="X-Nexvora-Key"),
     db: Session = Depends(get_db),
 ):
-    app = _resolve_app_from_headers(request, db, x_nexvora_key)
+    app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
+    env = _resolve_environment(data.environment or _query_env(request), key_env)
 
     message = data.message or "Unknown Error"
     url = data.url or ""
@@ -137,7 +194,7 @@ async def ingest_error(
     stack = data.stack or ""
     user_agent = data.userAgent or ""
 
-    metadata = {"stack": stack, "userAgent": user_agent, "url": url}
+    metadata = {"stack": stack, "userAgent": user_agent, "url": url, "environment": env}
 
     parsed_timestamp = None
     try:
@@ -154,15 +211,24 @@ async def ingest_error(
         line=line,
         column=col,
         user_agent=user_agent,
+        environment=env,
         metadata_json=metadata,
         timestamp=parsed_timestamp or datetime.now(timezone.utc),
     )
     db.add(error_log)
+    db.flush()
 
     created_bug_id = None
     if data.auto_create_bug:
         bug = _auto_create_self_healing_bug(
-            db, app, message, stack or f"File \"{url or 'app/handler.py'}\", line {line or 1}", url, data.severity or "high"
+            db,
+            app,
+            message,
+            stack or f"File \"{url or 'app/handler.py'}\", line {line or 1}",
+            url,
+            data.severity or "high",
+            environment=env,
+            source_error_id=error_log.id,
         )
         db.flush()
         created_bug_id = bug.id
@@ -172,6 +238,7 @@ async def ingest_error(
         "message": "Error logged successfully",
         "log_id": error_log.id,
         "bug_id": created_bug_id,
+        "environment": env,
     }
 
 
@@ -187,17 +254,19 @@ async def ingest_metrics(
     x_nexvora_key: str = Header(None, alias="X-Nexvora-Key"),
     db: Session = Depends(get_db),
 ):
-    app = _resolve_app_from_headers(request, db, x_nexvora_key)
+    app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
+    env = _resolve_environment(data.environment or _query_env(request), key_env)
 
     metric = ServerMetric(
         app_id=app.id,
         cpu_percent=data.cpu_percent,
         ram_percent=data.ram_percent,
         disk_percent=data.disk_percent,
+        environment=env,
     )
     db.add(metric)
     db.commit()
-    return {"message": "Metrics recorded", "id": metric.id}
+    return {"message": "Metrics recorded", "id": metric.id, "environment": env}
 
 
 @router.options("/api/ingest/metrics", status_code=status.HTTP_204_NO_CONTENT)
@@ -215,7 +284,7 @@ async def ingest_otlp_metrics(
     db: Session = Depends(get_db),
 ):
     """Ingest standard OpenTelemetry Protocol (OTLP/HTTP JSON) ExportMetricsServiceRequest."""
-    app = _resolve_app_from_headers(request, db, x_nexvora_key)
+    app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
     try:
         payload = await request.json()
     except Exception:
@@ -226,10 +295,13 @@ async def ingest_otlp_metrics(
     cpu_val = None
     ram_val = None
     disk_val = None
+    last_env = _resolve_environment(_query_env(request), key_env)
 
     for rm in resource_metrics:
         res_attrs = (rm.get("resource") or {}).get("attributes")
         service_name = _extract_otlp_attr(res_attrs, "service.name", app.name or "otel-service")
+        env = _resolve_environment(_query_env(request), key_env, res_attrs)
+        last_env = env
 
         for sm in rm.get("scopeMetrics", []):
             for metric in sm.get("metrics", []):
@@ -251,6 +323,7 @@ async def ingest_otlp_metrics(
                         unit=unit,
                         value=val,
                         attributes_json=attrs,
+                        environment=env,
                     )
                     db.add(point)
                     accepted_points += 1
@@ -270,11 +343,12 @@ async def ingest_otlp_metrics(
                 cpu_percent=round(cpu_val or 0.0, 2),
                 ram_percent=round(ram_val or 0.0, 2),
                 disk_percent=round(disk_val or 0.0, 2),
+                environment=last_env,
             )
         )
 
     db.commit()
-    return {"partialSuccess": {}, "acceptedMetrics": accepted_points}
+    return {"partialSuccess": {}, "acceptedMetrics": accepted_points, "environment": last_env}
 
 
 @router.post("/v1/traces")
@@ -285,7 +359,7 @@ async def ingest_otlp_traces(
     db: Session = Depends(get_db),
 ):
     """Ingest standard OpenTelemetry Protocol (OTLP/HTTP JSON) ExportTraceServiceRequest."""
-    app = _resolve_app_from_headers(request, db, x_nexvora_key)
+    app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
     try:
         payload = await request.json()
     except Exception:
@@ -294,10 +368,13 @@ async def ingest_otlp_traces(
     resource_spans = payload.get("resourceSpans", [])
     accepted_spans = 0
     error_spans = 0
+    last_env = _resolve_environment(_query_env(request), key_env)
 
     for rs in resource_spans:
         res_attrs = (rs.get("resource") or {}).get("attributes")
         service_name = _extract_otlp_attr(res_attrs, "service.name", app.name or "otel-service")
+        env = _resolve_environment(_query_env(request), key_env, res_attrs)
+        last_env = env
 
         for ss in rs.get("scopeSpans", []):
             for span in ss.get("spans", []):
@@ -333,6 +410,7 @@ async def ingest_otlp_traces(
                     status_message=status_msg,
                     duration_ms=duration_ms,
                     attributes_json=attrs,
+                    environment=env,
                 )
                 db.add(record)
                 accepted_spans += 1
@@ -347,12 +425,13 @@ async def ingest_otlp_traces(
                             message=err_msg,
                             stack_trace=stack,
                             url=str(attrs.get("http.target") or attrs.get("url.path") or span_name),
-                            metadata_json={"trace_id": trace_id, "span_id": span_id, "service": service_name, "otlp": True},
+                            environment=env,
+                            metadata_json={"trace_id": trace_id, "span_id": span_id, "service": service_name, "otlp": True, "environment": env},
                         )
                     )
 
     db.commit()
-    return {"partialSuccess": {}, "acceptedSpans": accepted_spans, "errorSpans": error_spans}
+    return {"partialSuccess": {}, "acceptedSpans": accepted_spans, "errorSpans": error_spans, "environment": last_env}
 
 
 @router.post("/v1/logs")
@@ -363,7 +442,7 @@ async def ingest_otlp_logs(
     db: Session = Depends(get_db),
 ):
     """Ingest standard OpenTelemetry Protocol (OTLP/HTTP JSON) ExportLogsServiceRequest."""
-    app = _resolve_app_from_headers(request, db, x_nexvora_key)
+    app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
     try:
         payload = await request.json()
     except Exception:
@@ -371,10 +450,13 @@ async def ingest_otlp_logs(
 
     resource_logs = payload.get("resourceLogs", [])
     accepted_logs = 0
+    last_env = _resolve_environment(_query_env(request), key_env)
 
     for rl in resource_logs:
         res_attrs = (rl.get("resource") or {}).get("attributes")
         service_name = _extract_otlp_attr(res_attrs, "service.name", app.name or "otel-service")
+        env = _resolve_environment(_query_env(request), key_env, res_attrs)
+        last_env = env
 
         for sl in rl.get("scopeLogs", []):
             for rec in sl.get("logRecords", []):
@@ -384,6 +466,7 @@ async def ingest_otlp_logs(
                 attrs = _otlp_attrs_to_dict(rec.get("attributes"))
                 attrs["severity"] = severity_text
                 attrs["service"] = service_name
+                attrs["environment"] = env
                 if rec.get("traceId"):
                     attrs["trace_id"] = rec["traceId"]
 
@@ -393,10 +476,11 @@ async def ingest_otlp_logs(
                         message=f"[{severity_text}] {msg}",
                         stack_trace=str(attrs.get("exception.stacktrace") or ""),
                         url=str(attrs.get("http.target") or attrs.get("url.path") or service_name),
+                        environment=env,
                         metadata_json=attrs,
                     )
                 )
                 accepted_logs += 1
 
     db.commit()
-    return {"partialSuccess": {}, "acceptedLogs": accepted_logs}
+    return {"partialSuccess": {}, "acceptedLogs": accepted_logs, "environment": last_env}

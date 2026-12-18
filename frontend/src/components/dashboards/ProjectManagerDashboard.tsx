@@ -66,34 +66,20 @@ export default function ProjectManagerDashboard({
     loadPmData();
   }, []);
 
-  const totalBugs = stats?.bugs?.total ?? 14;
-  const activeBugs = stats?.bugs?.active ?? 5;
-  const resolvedBugs = stats?.bugs?.resolved ?? 9;
-  const completionPct = totalBugs > 0 ? Math.round((resolvedBugs / totalBugs) * 100) : 78;
-  const uptimePct = stats?.uptime?.percentage_24h ?? 99.99;
+  const totalBugs = stats?.bugs?.total ?? 0;
+  const activeBugs = stats?.bugs?.active ?? 0;
+  const resolvedBugs = stats?.bugs?.resolved ?? 0;
+  const completionPct = totalBugs > 0 ? Math.round((resolvedBugs / totalBugs) * 100) : 0;
+  const uptimePct = stats?.uptime?.percentage_24h ?? 0;
 
-  const triageQueue: BugSummary[] =
-    bugs.length > 0
-      ? bugs.filter((b) => b.status !== "resolved").slice(0, 4)
-      : [
-          { id: "BUG-104", title: "Checkout webhook retry timeout on burst traffic", severity: "critical", status: "open", assignee_name: "Unassigned" },
-          { id: "BUG-109", title: "Mobile nav drawer overlap on Safari 17", severity: "high", status: "in_progress", assignee_name: "Aarav S." },
-          { id: "BUG-112", title: "CSV export missing timezone offset header", severity: "medium", status: "testing", assignee_name: "Priya K." },
-        ];
+  const triageQueue: BugSummary[] = bugs.filter((b) => b.status !== "resolved").slice(0, 4);
 
-  const roadmapList: MilestoneSummary[] =
-    milestones.length > 0
-      ? milestones
-      : [
-          { id: "rm-1", title: "RBAC & Multi-Role Workspace Governance", status: "in_progress", progress: 85, target_date: "Q4 Sprint 12" },
-          { id: "rm-2", title: "OTLP Distributed Trace Correlation", status: "completed", progress: 100, target_date: "Q4 Sprint 11" },
-          { id: "rm-3", title: "Automated SLA Breach Escalation", status: "planned", progress: 35, target_date: "Q1 Sprint 1" },
-        ];
+  const roadmapList: MilestoneSummary[] = milestones;
 
   const workload = [
-    { name: "Backend & OTLP", owner: "2 Developers", assigned: 4, capacity: 6, pct: 67 },
-    { name: "Frontend & UI", owner: "2 Developers", assigned: 3, capacity: 5, pct: 60 },
-    { name: "QA Verification", owner: "1 Tester", assigned: 2, capacity: 4, pct: 50 },
+    { name: "Active Bugs", owner: "Engineering", assigned: activeBugs, capacity: Math.max(totalBugs, 1), pct: totalBugs > 0 ? Math.round((activeBugs / totalBugs) * 100) : 0 },
+    { name: "Resolved Bugs", owner: "Engineering", assigned: resolvedBugs, capacity: Math.max(totalBugs, 1), pct: completionPct },
+    { name: "Maintenance Tasks", owner: "Operations", assigned: stats?.maintenance?.overdue_tasks ?? 0, capacity: Math.max(stats?.maintenance?.total_tasks ?? 1, 1), pct: stats?.maintenance?.total_tasks ? Math.round(((stats.maintenance.total_tasks - (stats.maintenance.overdue_tasks ?? 0)) / stats.maintenance.total_tasks) * 100) : 0 },
   ];
 
   const kpis = [

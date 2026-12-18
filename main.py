@@ -76,7 +76,7 @@ app.include_router(kanban_router)
 app.include_router(logs_router)
 app.include_router(public_router)
 app.include_router(notifications_router)
-
+ 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     # If the user is unauthenticated (401) and trying to access an HTML page (not an API), redirect to login

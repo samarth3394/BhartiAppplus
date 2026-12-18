@@ -67,7 +67,11 @@ const DEFAULT_MAINTENANCE_TASKS: {
 };
 
 export default function MaintenancePage() {
-  const [tasks, setTasks] = useState(DEFAULT_MAINTENANCE_TASKS);
+  const [tasks, setTasks] = useState<{
+    today: MaintenanceTask[];
+    upcoming: MaintenanceTask[];
+    overdue: MaintenanceTask[];
+  }>({ today: [], upcoming: [], overdue: [] });
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [newTask, setNewTask] = useState({ title: '', description: '', frequency: 'weekly', due_date: '' });
 

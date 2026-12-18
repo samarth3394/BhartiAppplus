@@ -99,7 +99,273 @@ def get_current_user_optional(request: Request, db: Session = Depends(get_db)):
     return None
 
 # --- RBAC Helpers ---
+from typing import Optional
 from models import RoleEnum, Workspace, WorkspaceMember, App, AppMember
+
+ROLE_PERMISSIONS: dict[str, dict] = {
+    RoleEnum.admin.value: {
+        "label": "Admin",
+        "allowed_routes": [
+            "/dashboard",
+            "/inbox",
+            "/bugs",
+            "/kanban",
+            "/roadmap",
+            "/maintenance",
+            "/uptime",
+            "/logs",
+            "/infrastructure",
+            "/ai-dashboard",
+            "/teams",
+            "/settings",
+        ],
+        "permissions": {
+            "dashboard.view": True,
+            "inbox.view": True,
+            "bugs.view": True,
+            "bugs.create": True,
+            "bugs.update": True,
+            "bugs.triage": True,
+            "bugs.delete": True,
+            "bugs.ai_fix": True,
+            "kanban.view": True,
+            "kanban.edit": True,
+            "roadmap.view": True,
+            "roadmap.edit": True,
+            "roadmap.delete": True,
+            "maintenance.view": True,
+            "maintenance.edit": True,
+            "maintenance.delete": True,
+            "uptime.view": True,
+            "uptime.manage": True,
+            "logs.view": True,
+            "logs.admin": True,
+            "infrastructure.view": True,
+            "infrastructure.admin": True,
+            "ai_dashboard.view": True,
+            "ai_dashboard.admin": True,
+            "teams.view": True,
+            "teams.invite": True,
+            "teams.invite_admin": True,
+            "teams.manage_roles": True,
+            "teams.remove": True,
+            "settings.view": True,
+            "settings.manage": True,
+            "settings.api_keys": True,
+            "settings.billing": True,
+            "settings.danger": True,
+            "public_status.view": True,
+        },
+    },
+    RoleEnum.project_manager.value: {
+        "label": "Project Manager",
+        "allowed_routes": [
+            "/dashboard",
+            "/inbox",
+            "/bugs",
+            "/kanban",
+            "/roadmap",
+            "/maintenance",
+            "/uptime",
+            "/ai-dashboard",
+            "/teams",
+        ],
+        "permissions": {
+            "dashboard.view": True,
+            "inbox.view": True,
+            "bugs.view": True,
+            "bugs.create": True,
+            "bugs.update": True,
+            "bugs.triage": True,
+            "bugs.delete": True,
+            "bugs.ai_fix": False,
+            "kanban.view": True,
+            "kanban.edit": True,
+            "roadmap.view": True,
+            "roadmap.edit": True,
+            "roadmap.delete": True,
+            "maintenance.view": True,
+            "maintenance.edit": True,
+            "maintenance.delete": True,
+            "uptime.view": True,
+            "uptime.manage": False,
+            "logs.view": False,
+            "logs.admin": False,
+            "infrastructure.view": False,
+            "infrastructure.admin": False,
+            "ai_dashboard.view": True,
+            "ai_dashboard.admin": False,
+            "teams.view": True,
+            "teams.invite": True,
+            "teams.invite_admin": False,
+            "teams.manage_roles": False,
+            "teams.remove": False,
+            "settings.view": False,
+            "settings.manage": False,
+            "settings.api_keys": False,
+            "settings.billing": False,
+            "settings.danger": False,
+            "public_status.view": True,
+        },
+    },
+    RoleEnum.developer.value: {
+        "label": "Developer",
+        "allowed_routes": [
+            "/dashboard",
+            "/inbox",
+            "/bugs",
+            "/kanban",
+            "/roadmap",
+            "/maintenance",
+            "/uptime",
+            "/logs",
+            "/infrastructure",
+            "/ai-dashboard",
+        ],
+        "permissions": {
+            "dashboard.view": True,
+            "inbox.view": True,
+            "bugs.view": True,
+            "bugs.create": True,
+            "bugs.update": True,
+            "bugs.triage": False,
+            "bugs.delete": False,
+            "bugs.ai_fix": True,
+            "kanban.view": True,
+            "kanban.edit": True,
+            "roadmap.view": True,
+            "roadmap.edit": False,
+            "roadmap.delete": False,
+            "maintenance.view": True,
+            "maintenance.edit": True,
+            "maintenance.delete": False,
+            "uptime.view": True,
+            "uptime.manage": False,
+            "logs.view": True,
+            "logs.admin": False,
+            "infrastructure.view": True,
+            "infrastructure.admin": False,
+            "ai_dashboard.view": True,
+            "ai_dashboard.admin": False,
+            "teams.view": False,
+            "teams.invite": False,
+            "teams.invite_admin": False,
+            "teams.manage_roles": False,
+            "teams.remove": False,
+            "settings.view": False,
+            "settings.manage": False,
+            "settings.api_keys": False,
+            "settings.billing": False,
+            "settings.danger": False,
+            "public_status.view": True,
+        },
+    },
+    RoleEnum.tester.value: {
+        "label": "Tester",
+        "allowed_routes": [
+            "/dashboard",
+            "/inbox",
+            "/bugs",
+            "/kanban",
+            "/uptime",
+            "/logs",
+        ],
+        "permissions": {
+            "dashboard.view": True,
+            "inbox.view": True,
+            "bugs.view": True,
+            "bugs.create": True,
+            "bugs.update": True,
+            "bugs.triage": False,
+            "bugs.delete": False,
+            "bugs.ai_fix": False,
+            "kanban.view": True,
+            "kanban.edit": True,
+            "roadmap.view": False,
+            "roadmap.edit": False,
+            "roadmap.delete": False,
+            "maintenance.view": False,
+            "maintenance.edit": False,
+            "maintenance.delete": False,
+            "uptime.view": True,
+            "uptime.manage": False,
+            "logs.view": True,
+            "logs.admin": False,
+            "infrastructure.view": False,
+            "infrastructure.admin": False,
+            "ai_dashboard.view": False,
+            "ai_dashboard.admin": False,
+            "teams.view": False,
+            "teams.invite": False,
+            "teams.invite_admin": False,
+            "teams.manage_roles": False,
+            "teams.remove": False,
+            "settings.view": False,
+            "settings.manage": False,
+            "settings.api_keys": False,
+            "settings.billing": False,
+            "settings.danger": False,
+            "public_status.view": True,
+        },
+    },
+    RoleEnum.viewer.value: {
+        "label": "Viewer",
+        "allowed_routes": [
+            "/dashboard",
+            "/uptime",
+            "/roadmap",
+        ],
+        "permissions": {
+            "dashboard.view": True,
+            "inbox.view": False,
+            "bugs.view": False,
+            "bugs.create": False,
+            "bugs.update": False,
+            "bugs.triage": False,
+            "bugs.delete": False,
+            "bugs.ai_fix": False,
+            "kanban.view": False,
+            "kanban.edit": False,
+            "roadmap.view": True,
+            "roadmap.edit": False,
+            "roadmap.delete": False,
+            "maintenance.view": False,
+            "maintenance.edit": False,
+            "maintenance.delete": False,
+            "uptime.view": True,
+            "uptime.manage": False,
+            "logs.view": False,
+            "logs.admin": False,
+            "infrastructure.view": False,
+            "infrastructure.admin": False,
+            "ai_dashboard.view": False,
+            "ai_dashboard.admin": False,
+            "teams.view": False,
+            "teams.invite": False,
+            "teams.invite_admin": False,
+            "teams.manage_roles": False,
+            "teams.remove": False,
+            "settings.view": False,
+            "settings.manage": False,
+            "settings.api_keys": False,
+            "settings.billing": False,
+            "settings.danger": False,
+            "public_status.view": True,
+        },
+    },
+}
+
+
+def get_role_permissions(role: str | RoleEnum) -> dict:
+    role_key = role.value if isinstance(role, RoleEnum) else str(role)
+    config = ROLE_PERMISSIONS.get(role_key, ROLE_PERMISSIONS[RoleEnum.viewer.value])
+    return {
+        "role": role_key if role_key in ROLE_PERMISSIONS else RoleEnum.viewer.value,
+        "label": config["label"],
+        "allowed_routes": list(config["allowed_routes"]),
+        "permissions": dict(config["permissions"]),
+    }
+
 
 def check_workspace_role(db: Session, user: User, workspace_id: str, allowed_roles: list[RoleEnum]):
     workspace = db.query(Workspace).filter(Workspace.id == workspace_id).first()
@@ -118,6 +384,7 @@ def check_workspace_role(db: Session, user: User, workspace_id: str, allowed_rol
         raise HTTPException(status_code=403, detail="You do not have permission to perform this action in this workspace")
         
     return True
+
 
 def check_app_role(db: Session, user: User, app_id: str, allowed_roles: list[RoleEnum]):
     app = db.query(App).filter(App.id == app_id).first()
@@ -147,28 +414,77 @@ def check_app_role(db: Session, user: User, app_id: str, allowed_roles: list[Rol
         
     return True
 
-def get_user_app_role(db: Session, user: User, app_id: str) -> str:
-    app = db.query(App).filter(App.id == app_id).first()
+
+def _resolve_default_app_id(db: Session, user: User) -> Optional[str]:
+    owned_app = db.query(App).filter(App.owner_id == user.id).first()
+    if owned_app:
+        return owned_app.id
+    app_member = db.query(AppMember).filter(AppMember.user_id == user.id).first()
+    if app_member:
+        return app_member.app_id
+    ws_member = db.query(WorkspaceMember).filter(WorkspaceMember.user_id == user.id).first()
+    if ws_member:
+        ws_app = db.query(App).filter(App.workspace_id == ws_member.workspace_id).first()
+        if ws_app:
+            return ws_app.id
+    return None
+
+
+def get_user_app_role(db: Session, user: User, app_id: Optional[str] = None) -> str:
+    target_app_id = app_id or getattr(user, "current_app_id", None) or _resolve_default_app_id(db, user)
+    if not target_app_id:
+        # Check workspace-level role if user has no app yet
+        owned_ws = db.query(Workspace).filter(Workspace.owner_id == user.id).first()
+        if owned_ws:
+            return RoleEnum.admin.value
+        ws_member = db.query(WorkspaceMember).filter(WorkspaceMember.user_id == user.id).first()
+        if ws_member and ws_member.role:
+            return ws_member.role.value
+        return RoleEnum.admin.value
+
+    app = db.query(App).filter(App.id == target_app_id).first()
     if not app:
-        return 'viewer'
+        return RoleEnum.admin.value
     if app.owner_id == user.id:
-        return 'admin'
-        
-    member = db.query(WorkspaceMember).filter(
-        WorkspaceMember.workspace_id == app.workspace_id,
-        WorkspaceMember.user_id == user.id
-    ).first()
-    
-    if member:
-        return member.role.value
-        
+        return RoleEnum.admin.value
+
+    if app.workspace_id:
+        member = db.query(WorkspaceMember).filter(
+            WorkspaceMember.workspace_id == app.workspace_id,
+            WorkspaceMember.user_id == user.id
+        ).first()
+        if member and member.role:
+            return member.role.value
+
     app_member = db.query(AppMember).filter(
-        AppMember.app_id == app_id,
+        AppMember.app_id == target_app_id,
         AppMember.user_id == user.id
     ).first()
-    
-    if app_member:
+    if app_member and app_member.role:
         return app_member.role.value
-        
-    return 'viewer'
+
+    return RoleEnum.viewer.value
+
+
+def require_app_role(allowed_roles: list[RoleEnum | str]):
+    """FastAPI dependency enforcing that the user has one of allowed_roles on the active app."""
+    normalized = [r.value if isinstance(r, RoleEnum) else str(r) for r in allowed_roles]
+
+    def _dependency(
+        request: Request,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> str:
+        app_id = request.cookies.get("current_app_id") or _resolve_default_app_id(db, user)
+        if not app_id:
+            raise HTTPException(status_code=400, detail="No app selected")
+        role = get_user_app_role(db, user, app_id)
+        if role not in normalized:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Insufficient permissions. Required role: {', '.join(normalized)}",
+            )
+        return role
+
+    return _dependency
 

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, Depends, HTTPException, status, UploadFi
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from typing import Optional, List
@@ -11,7 +12,7 @@ from models import (
     App, Bug, BugAttachment, BugHistory, BugComment, BugStatusEnum, SeverityEnum,
     ActivityLog, AppMember, RoleEnum, User
 )
-from dependencies import get_db, get_current_user
+from dependencies import get_db, get_current_user, check_app_role
 
 router = APIRouter(tags=["bugs"])
 templates = Jinja2Templates(directory="templates")
@@ -23,6 +24,17 @@ class BugCreateRequest(BaseModel):
     severity: Optional[str] = "medium"
     assigned_to: Optional[str] = None
     tags: Optional[List[str]] = []
+    environment: Optional[str] = "production"
+    source_error_id: Optional[str] = None
+
+
+class BugFromSourceRequest(BaseModel):
+    source_type: str = "error"  # "error" | "incident"
+    source_id: str
+    title: Optional[str] = None
+    description: Optional[str] = None
+    severity: Optional[str] = None
+    environment: Optional[str] = None
 
 class BugUpdateRequest(BaseModel):
     title: Optional[str] = None
@@ -38,13 +50,20 @@ class CommentCreateRequest(BaseModel):
 
 # --- APIs ---
 @router.get("/api/bugs")
-async def list_bugs(request: Request, status: Optional[str] = None, severity: Optional[str] = None, assignee: Optional[str] = None, search: Optional[str] = None, sort: str = "newest", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def list_bugs(request: Request, status: Optional[str] = None, severity: Optional[str] = None, assignee: Optional[str] = None, search: Optional[str] = None, sort: str = "newest", user: User = Depends(get_current_user), db: Session = Depends(get_db), environment: Optional[str] = None):
     from dependencies import get_user_app_role
     app_id = request.cookies.get('current_app_id')
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
     query = db.query(Bug).filter(Bug.app_id == app_id)
+
+    if environment:
+        env = environment.strip().lower()
+        if env == "development":
+            query = query.filter(Bug.environment == "development")
+        elif env == "production":
+            query = query.filter(or_(Bug.environment == "production", Bug.environment.is_(None)))
 
     if status:
         try:
@@ -109,6 +128,10 @@ async def create_bug(data: BugCreateRequest, request: Request, user: User = Depe
     except ValueError:
         severity_enum = SeverityEnum.medium
 
+    env = data.environment.strip().lower() if data.environment else "production"
+    if env not in ("development", "production"):
+        env = "production"
+
     bug = Bug(
         app_id=app_id,
         title=title,
@@ -117,6 +140,8 @@ async def create_bug(data: BugCreateRequest, request: Request, user: User = Depe
         status=BugStatusEnum.open,
         reported_by=user.id,
         assigned_to=data.assigned_to,
+        environment=env,
+        source_error_id=data.source_error_id,
         tags_json=data.tags,
     )
     db.add(bug)
@@ -143,6 +168,86 @@ async def create_bug(data: BugCreateRequest, request: Request, user: User = Depe
     db.commit()
     
     return {'message': 'Bug created', 'bug': bug.to_dict()}
+
+
+@router.post("/api/bugs/from-source", status_code=status.HTTP_201_CREATED)
+@router.post("/api/bugs/from-error", status_code=status.HTTP_201_CREATED)
+async def create_bug_from_source(
+    data: BugFromSourceRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Create a Bug ticket directly from a Dev/Prod AppErrorLog or a Prod UptimeIncident."""
+    from models import AppErrorLog, UptimeIncident, AiIncident
+
+    app_id = request.cookies.get('current_app_id')
+    if not app_id:
+        raise HTTPException(status_code=400, detail="No app selected")
+
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
+
+    source_type = (data.source_type or "error").strip().lower()
+    if source_type == "incident":
+        inc = db.query(UptimeIncident).filter(UptimeIncident.id == data.source_id, UptimeIncident.app_id == app_id).first()
+        if not inc:
+            raise HTTPException(status_code=404, detail="Incident not found")
+        ai = db.query(AiIncident).filter(AiIncident.incident_id == inc.id).first()
+        env = "production"
+        title = (data.title or (f"[Prod Incident] {ai.root_cause[:120]}" if ai and ai.root_cause else f"[Prod Incident] Downtime at {inc.started_at.isoformat() if inc.started_at else 'unknown'}")).strip()[:480]
+        desc = (data.description or f"Created from production uptime incident `{inc.id}`.\n\nRoot Cause: {ai.root_cause if ai else 'Pending analysis'}").strip()
+        sev_str = data.severity or "critical"
+        tags = ["from-incident", "production"]
+    else:
+        err = db.query(AppErrorLog).filter(AppErrorLog.id == data.source_id, AppErrorLog.app_id == app_id).first()
+        if not err:
+            raise HTTPException(status_code=404, detail="Error log not found")
+        env = (data.environment or err.environment or "production").strip().lower()
+        if env not in ("development", "production"):
+            env = "production"
+        prefix = "[Pre-Deploy]" if env == "development" else "[Prod Error]"
+        title = (data.title or f"{prefix} {err.message[:180]}").strip()[:480]
+        desc = (data.description or f"Created from {env} error log `{err.id}` on `{err.url or 'runtime'}`.\n\n```\n{(err.stack_trace or err.message)[:3000]}\n```").strip()
+        sev_str = data.severity or ("medium" if env == "development" else "high")
+        tags = ["from-error", env]
+
+    try:
+        severity_enum = SeverityEnum(sev_str)
+    except ValueError:
+        severity_enum = SeverityEnum.high
+
+    bug = Bug(
+        app_id=app_id,
+        title=title,
+        description=desc,
+        severity=severity_enum,
+        status=BugStatusEnum.open,
+        reported_by=user.id,
+        environment=env,
+        source_error_id=data.source_id,
+        tags_json=tags,
+    )
+    db.add(bug)
+    db.flush()
+
+    db.add(BugHistory(
+        bug_id=bug.id,
+        changed_by=user.id,
+        field_changed='created',
+        old_value='',
+        new_value=title,
+    ))
+    db.add(ActivityLog(
+        app_id=app_id,
+        user_id=user.id,
+        action=f'Created {env} bug from {source_type}: {title}',
+        entity_type='bug',
+        entity_id=bug.id,
+        metadata_json={'severity': severity_enum.value, 'environment': env, 'source_error_id': data.source_id},
+    ))
+    db.commit()
+
+    return {'message': 'Bug created from source', 'bug': bug.to_dict()}
 
 
 @router.put("/api/bugs/{bug_id}")
@@ -252,6 +357,8 @@ async def upload_attachment(bug_id: str, request: Request, file: UploadFile = Fi
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
+
     bug = db.query(Bug).filter(Bug.id == bug_id, Bug.app_id == app_id).first()
     if not bug:
         raise HTTPException(status_code=404, detail="Bug not found")
@@ -322,6 +429,8 @@ async def create_bug_comment(bug_id: str, data: CommentCreateRequest, request: R
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
+
     bug = db.query(Bug).filter(Bug.id == bug_id, Bug.app_id == app_id).first()
     if not bug:
         raise HTTPException(status_code=404, detail="Bug not found")
@@ -356,6 +465,8 @@ async def analyze_bug_ai(bug_id: str, request: Request, user: User = Depends(get
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
+
     bug = db.query(Bug).filter(Bug.id == bug_id, Bug.app_id == app_id).first()
     if not bug:
         raise HTTPException(status_code=404, detail="Bug not found")
@@ -384,6 +495,8 @@ async def generate_bug_fix_diff(
     app_id = request.cookies.get('current_app_id')
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
     bug = db.query(Bug).filter(Bug.id == bug_id, Bug.app_id == app_id).first()
     if not bug:
@@ -456,6 +569,8 @@ async def create_bug_pr(
     app_id = request.cookies.get('current_app_id') if request else None
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
+
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.developer])
 
     bug = db.query(Bug).filter(Bug.id == bug_id, Bug.app_id == app_id).first()
     if not bug:

@@ -10,7 +10,7 @@ from models import (
     MaintenanceTask, TaskCompletion, FrequencyEnum, ActivityLog,
     AppMember, RoleEnum, App, User
 )
-from dependencies import get_db, get_current_user
+from dependencies import get_db, get_current_user, check_app_role, get_user_app_role
 
 router = APIRouter(tags=["maintenance"])
 templates = Jinja2Templates(directory="templates")
@@ -60,13 +60,7 @@ async def list_tasks(request: Request, user: User = Depends(get_current_user), d
     if not app:
         raise HTTPException(status_code=404, detail='App not found')
 
-    role = 'viewer'
-    if app.owner_id == user.id:
-        role = 'admin'
-    else:
-        member = db.query(AppMember).filter(AppMember.app_id == app_id, AppMember.user_id == user.id).first()
-        if member:
-            role = member.role.value
+    role = get_user_app_role(db, user, app_id)
 
     tasks = db.query(MaintenanceTask).filter(
         MaintenanceTask.app_id == app_id, MaintenanceTask.is_active == True
@@ -104,7 +98,7 @@ async def create_task(data: TaskCreateRequest, request: Request, user: User = De
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
-    _check_permission(db, app_id, user.id, min_role=RoleEnum.developer)
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
     title = data.title.strip()
     if not title:
@@ -159,7 +153,7 @@ async def update_task(task_id: str, data: TaskUpdateRequest, request: Request, u
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
-    _check_permission(db, app_id, user.id, min_role=RoleEnum.developer)
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
     task = db.query(MaintenanceTask).filter(MaintenanceTask.id == task_id, MaintenanceTask.app_id == app_id).first()
     if not task:
@@ -192,7 +186,7 @@ async def complete_task(task_id: str, data: TaskCompleteRequest, request: Reques
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
-    _check_permission(db, app_id, user.id, min_role=RoleEnum.developer)
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
     task = db.query(MaintenanceTask).filter(MaintenanceTask.id == task_id, MaintenanceTask.app_id == app_id).first()
     if not task:
@@ -244,7 +238,7 @@ async def delete_task(task_id: str, request: Request, user: User = Depends(get_c
     if not app_id:
         raise HTTPException(status_code=400, detail="No app selected")
 
-    _check_permission(db, app_id, user.id, min_role=RoleEnum.admin)
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
     task = db.query(MaintenanceTask).filter(MaintenanceTask.id == task_id, MaintenanceTask.app_id == app_id).first()
     if not task:

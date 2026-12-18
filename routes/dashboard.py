@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -11,17 +12,34 @@ from models import (
     Workspace, WorkspaceMember
 )
 from services.health_score import calculate_health_score, get_uptime_percentage
-from dependencies import get_db, get_current_user, get_current_user_optional
+from dependencies import (
+    get_db, get_current_user, get_current_user_optional,
+    get_user_app_role, get_role_permissions
+)
 
 router = APIRouter(tags=["dashboard"])
 templates = Jinja2Templates(directory="templates")
 
 def _get_current_app(db: Session, user: User, current_app_id: Optional[str] = None):
-    """Get the currently selected app for the user."""
+    """Get the currently selected app for the user (verifying ownership or membership)."""
     if current_app_id:
         app = db.query(App).filter(App.id == current_app_id).first()
         if app:
-            return app
+            if app.owner_id == user.id:
+                return app
+            if app.workspace_id:
+                ws_member = db.query(WorkspaceMember).filter(
+                    WorkspaceMember.workspace_id == app.workspace_id,
+                    WorkspaceMember.user_id == user.id,
+                ).first()
+                if ws_member:
+                    return app
+            app_member = db.query(AppMember).filter(
+                AppMember.app_id == app.id,
+                AppMember.user_id == user.id,
+            ).first()
+            if app_member:
+                return app
 
     # Fall back to first owned app
     app = db.query(App).filter(App.owner_id == user.id).first()
@@ -50,11 +68,18 @@ async def dashboard_stats(request: Request, user: User = Depends(get_current_use
             all_workspaces[w.id] = w.to_dict()
             
         workspaces_list = list(all_workspaces.values())
+        fallback_role = get_user_app_role(db, user)
+        fallback_rbac = get_role_permissions(fallback_role)
         
         return {
             'has_app': False,
             'has_workspace': len(workspaces_list) > 0,
             'workspaces': workspaces_list,
+            'current_user_role': fallback_rbac['role'],
+            'role': fallback_rbac['role'],
+            'role_label': fallback_rbac['label'],
+            'allowed_routes': fallback_rbac['allowed_routes'],
+            'permissions': fallback_rbac['permissions'],
             'message': 'No app found. Create your first app to get started.'
         }
 
@@ -87,8 +112,11 @@ async def dashboard_stats(request: Request, user: User = Depends(get_current_use
     uptime_7d = get_uptime_percentage(db, app.id, hours=168)
     uptime_30d = get_uptime_percentage(db, app.id, hours=720)
 
-    # Current status
-    latest_check = db.query(UptimeCheck).filter(UptimeCheck.app_id == app.id).order_by(
+    # Current status (production only)
+    latest_check = db.query(UptimeCheck).filter(
+        UptimeCheck.app_id == app.id,
+        or_(UptimeCheck.environment == "production", UptimeCheck.environment.is_(None)),
+    ).order_by(
         UptimeCheck.checked_at.desc()
     ).first()
 
@@ -103,42 +131,58 @@ async def dashboard_stats(request: Request, user: User = Depends(get_current_use
         MaintenanceTask.due_date < now
     ).count()
 
-    # Active incidents
+    # Active incidents (production only)
     active_incidents = db.query(UptimeIncident).filter(
         UptimeIncident.app_id == app.id,
-        UptimeIncident.resolved_at == None
+        UptimeIncident.resolved_at == None,
+        or_(UptimeIncident.environment == "production", UptimeIncident.environment.is_(None)),
     ).count()
 
-    # Determine current user role
-    current_user_role = 'viewer'
-    if app.owner_id == user.id:
-        current_user_role = 'admin'
-    else:
-        wm = db.query(WorkspaceMember).filter(WorkspaceMember.workspace_id == app.workspace_id, WorkspaceMember.user_id == user.id).first()
-        if wm:
-            current_user_role = wm.role.value
-        else:
-            am = db.query(AppMember).filter(AppMember.app_id == app.id, AppMember.user_id == user.id).first()
-            if am:
-                current_user_role = am.role.value
+    # Determine current user role & RBAC permissions
+    current_user_role = get_user_app_role(db, user, app.id)
+    rbac = get_role_permissions(current_user_role)
 
     from services.revenue_service import calculate_app_revenue_observability
-    from models import OtelTraceSpan, OtelMetricPoint
+    from models import OtelTraceSpan, OtelMetricPoint, AppErrorLog
     revenue_impact = calculate_app_revenue_observability(db, app, now=now)
-    otlp_spans_count = db.query(OtelTraceSpan).filter(OtelTraceSpan.app_id == app.id).count()
-    otlp_error_spans_count = db.query(OtelTraceSpan).filter(
-        OtelTraceSpan.app_id == app.id, OtelTraceSpan.status_code == 2
+    otlp_spans_count = db.query(OtelTraceSpan).filter(
+        OtelTraceSpan.app_id == app.id,
+        or_(OtelTraceSpan.environment == "production", OtelTraceSpan.environment.is_(None)),
     ).count()
-    otlp_metrics_count = db.query(OtelMetricPoint).filter(OtelMetricPoint.app_id == app.id).count()
+    otlp_error_spans_count = db.query(OtelTraceSpan).filter(
+        OtelTraceSpan.app_id == app.id,
+        OtelTraceSpan.status_code == 2,
+        or_(OtelTraceSpan.environment == "production", OtelTraceSpan.environment.is_(None)),
+    ).count()
+    otlp_metrics_count = db.query(OtelMetricPoint).filter(
+        OtelMetricPoint.app_id == app.id,
+        or_(OtelMetricPoint.environment == "production", OtelMetricPoint.environment.is_(None)),
+    ).count()
+    dev_errors_count = db.query(AppErrorLog).filter(
+        AppErrorLog.app_id == app.id,
+        AppErrorLog.environment == "development",
+    ).count()
+    dev_bugs_count = db.query(Bug).filter(
+        Bug.app_id == app.id,
+        Bug.environment == "development",
+    ).count()
 
     return {
         'has_app': True,
         'current_user_role': current_user_role,
+        'role': rbac['role'],
+        'role_label': rbac['label'],
+        'allowed_routes': rbac['allowed_routes'],
+        'permissions': rbac['permissions'],
         'app': {
             'id': app.id,
             'name': app.name,
             'url': app.url,
+            'production_url': app.production_url,
+            'prod_monitoring_enabled': bool(app.prod_monitoring_enabled),
             'client_key': app.client_key,
+            'dev_api_key': app.dev_api_key,
+            'prod_api_key': app.prod_api_key,
         },
         'health_score': health,
         'bugs': {
@@ -170,6 +214,10 @@ async def dashboard_stats(request: Request, user: User = Depends(get_current_use
             'spans': otlp_spans_count,
             'error_spans': otlp_error_spans_count,
             'metrics': otlp_metrics_count,
+        },
+        'development': {
+            'errors_count': dev_errors_count,
+            'bugs_count': dev_bugs_count,
         },
     }
 

@@ -8,22 +8,28 @@ import ssl
 import socket
 from datetime import datetime, timezone
 from urllib.parse import urlparse
-from models import UptimeCheck, UptimeIncident, App, ActivityLog
+from sqlalchemy import or_
+from models import UptimeCheck, UptimeIncident, App, ActivityLog, Bug, BugStatusEnum, SeverityEnum
+
+
+def _is_production(model):
+    return or_(model.environment == "production", model.environment.is_(None))
 
 
 def check_app_uptime(session, app):
     """
-    Perform an HTTP check on the app's URL.
+    Perform an HTTP check on the app's production URL (falling back to app.url).
     Returns the UptimeCheck record created.
     """
-    if not app.url:
+    target_url = app.production_url or app.url
+    if not target_url:
         return None
 
-    url = app.url
+    url = target_url
     if not url.startswith('http'):
         url = 'https://' + url
 
-    check = UptimeCheck(app_id=app.id)
+    check = UptimeCheck(app_id=app.id, environment='production')
 
     try:
         response = requests.get(url, timeout=10, allow_redirects=True)
@@ -83,24 +89,27 @@ def get_ssl_expiry(url):
 
 
 def _handle_incident(session, app, check):
-    """Detect and manage uptime incidents."""
-    # Get the previous check
+    """Detect and manage production uptime incidents."""
+    # Get the previous production check
     prev_check = session.query(UptimeCheck).filter(
         UptimeCheck.app_id == app.id,
-        UptimeCheck.id != check.id
+        UptimeCheck.id != check.id,
+        _is_production(UptimeCheck),
     ).order_by(UptimeCheck.checked_at.desc()).first()
 
     if not check.is_up:
-        # Check if there's an active (unresolved) incident
+        # Check if there's an active (unresolved) production incident
         active_incident = session.query(UptimeIncident).filter(
             UptimeIncident.app_id == app.id,
-            UptimeIncident.resolved_at.is_(None)
+            UptimeIncident.resolved_at.is_(None),
+            _is_production(UptimeIncident),
         ).first()
 
         if not active_incident:
-            # Create new incident
+            # Create new production incident
             incident = UptimeIncident(
                 app_id=app.id,
+                environment='production',
                 alert_sent=False
             )
             session.add(incident)
@@ -115,6 +124,21 @@ def _handle_incident(session, app, check):
             )
             session.add(log)
 
+            # Step 6 Continuous Loop: auto-create Bug ticket for Production outage
+            prod_bug = Bug(
+                app_id=app.id,
+                title=f"[Prod Incident] {app.name} DOWN: {check.error_message or 'Service Unavailable'}"[:480],
+                description=f"Automated production incident bug created for `{app.production_url or app.url}`.\n\nStatus Code: {check.status_code or 'N/A'}\nError: {check.error_message or 'Unknown'}",
+                severity=SeverityEnum.critical,
+                status=BugStatusEnum.open,
+                is_automated=True,
+                environment='production',
+                source_error_id=incident.id,
+                tags_json=["auto-captured", "production", "uptime-incident"],
+                metadata_json={"incident_id": incident.id, "status_code": check.status_code, "url": app.production_url or app.url},
+            )
+            session.add(prod_bug)
+
             # ── AUTO-TRIGGER AI ROOT CAUSE ANALYSIS ──
             try:
                 _trigger_ai_analysis(session, app, incident, check)
@@ -125,7 +149,8 @@ def _handle_incident(session, app, check):
         # App came back up — resolve incident
         active_incident = session.query(UptimeIncident).filter(
             UptimeIncident.app_id == app.id,
-            UptimeIncident.resolved_at.is_(None)
+            UptimeIncident.resolved_at.is_(None),
+            _is_production(UptimeIncident),
         ).first()
 
         if active_incident:
@@ -144,13 +169,20 @@ def _handle_incident(session, app, check):
 
 
 def run_all_uptime_checks(Session):
-    """Run uptime checks for all active apps. Called by the scheduler."""
+    """Run production uptime checks for all active apps. Called by the scheduler."""
     session = Session()
     try:
-        apps = session.query(App).filter(App.is_active == True, App.url != '').all()
+        apps = session.query(App).filter(App.is_active == True).all()
         for app in apps:
+            target_url = app.production_url or app.url
+            if not target_url:
+                continue
             settings = app.settings or {}
-            if settings.get('monitoring_enabled', True):
+            if app.production_url:
+                enabled = bool(app.prod_monitoring_enabled)
+            else:
+                enabled = bool(app.prod_monitoring_enabled) or bool(settings.get('monitoring_enabled', True))
+            if enabled:
                 try:
                     check_app_uptime(session, app)
                 except Exception as e:
@@ -172,16 +204,18 @@ def _trigger_ai_analysis(session, app, incident, failed_check):
     from models import AiIncident, UptimeCheck, ServerMetric, FlaggedDiagnosis
     from datetime import datetime, timezone, timedelta
 
-    # Gather recent checks for context
+    # Gather recent production checks for context
     recent_checks = session.query(UptimeCheck).filter(
-        UptimeCheck.app_id == app.id
+        UptimeCheck.app_id == app.id,
+        _is_production(UptimeCheck),
     ).order_by(UptimeCheck.checked_at.desc()).limit(15).all()
 
-    # Gather recent metrics for cross-check context (e.g. last 5 mins)
+    # Gather recent production metrics for cross-check context (e.g. last 5 mins)
     five_mins_ago = datetime.now(timezone.utc) - timedelta(minutes=5)
     recent_metrics = session.query(ServerMetric).filter(
         ServerMetric.app_id == app.id,
-        ServerMetric.timestamp >= five_mins_ago
+        ServerMetric.timestamp >= five_mins_ago,
+        _is_production(ServerMetric),
     ).all()
     
     context = {}
@@ -193,7 +227,7 @@ def _trigger_ai_analysis(session, app, incident, failed_check):
     # Call Gemini AI
     result = analyze_incident_root_cause(
         app_name=app.name,
-        app_url=app.url or '',
+        app_url=app.production_url or app.url or '',
         error_message=failed_check.error_message or 'Unknown error',
         duration_seconds=0,  # Just started
         recent_checks=list(reversed(recent_checks)),
@@ -230,6 +264,7 @@ def _trigger_ai_analysis(session, app, incident, failed_check):
     ai_incident = AiIncident(
         app_id=app.id,
         incident_id=incident.id,
+        environment='production',
         root_cause=result.get('root_cause', ''),
         confidence=result.get('confidence', 0.0),
         revenue_impact=result.get('revenue_impact', 'unknown'),

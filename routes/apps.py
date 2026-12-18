@@ -13,15 +13,40 @@ templates = Jinja2Templates(directory="templates")
 class AppCreateRequest(BaseModel):
     name: str
     url: Optional[str] = ""
+    production_url: Optional[str] = None
+    github_repo: Optional[str] = None
+    prod_monitoring_enabled: Optional[bool] = False
     description: Optional[str] = ""
     workspace_id: Optional[str] = None
 
 class AppUpdateRequest(BaseModel):
     name: Optional[str] = None
     url: Optional[str] = None
+    production_url: Optional[str] = None
+    github_repo: Optional[str] = None
+    prod_monitoring_enabled: Optional[bool] = None
     description: Optional[str] = None
     is_active: Optional[bool] = None
     settings: Optional[Dict[str, Any]] = None
+
+
+def _app_with_environments(app_obj: App) -> Dict[str, Any]:
+    data = app_obj.to_dict()
+    data["environments"] = {
+        "development": {
+            "name": "development",
+            "api_key": app_obj.dev_api_key or app_obj.client_key,
+            "url": app_obj.url or "",
+            "monitoring_enabled": True,
+        },
+        "production": {
+            "name": "production",
+            "api_key": app_obj.prod_api_key or app_obj.client_key,
+            "url": app_obj.production_url or app_obj.url or "",
+            "monitoring_enabled": bool(app_obj.prod_monitoring_enabled),
+        },
+    }
+    return data
 
 @router.get("/apps", response_class=HTMLResponse)
 async def apps_page(request: Request, user: User = Depends(get_current_user)):
@@ -42,18 +67,18 @@ async def list_apps(request: Request, user: User = Depends(get_current_user), db
             role = 'admin' if is_owner else (wm.role.value if wm else 'viewer')
             w_apps = db.query(App).filter(App.workspace_id == current_workspace_id).all()
             for a in w_apps:
-                all_apps[a.id] = {**a.to_dict(), 'is_owner': is_owner, 'role': role}
+                all_apps[a.id] = {**_app_with_environments(a), 'is_owner': is_owner, 'role': role}
     else:
         owned = db.query(App).filter(App.owner_id == user.id, App.workspace_id == None).all()
         member_apps = db.query(App).join(AppMember).filter(AppMember.user_id == user.id, App.workspace_id == None).all()
         
         for a in owned:
-            all_apps[a.id] = {**a.to_dict(), 'is_owner': True, 'role': 'admin'}
+            all_apps[a.id] = {**_app_with_environments(a), 'is_owner': True, 'role': 'admin'}
         for a in member_apps:
             if a.id not in all_apps:
                 member = db.query(AppMember).filter(AppMember.app_id == a.id, AppMember.user_id == user.id).first()
                 all_apps[a.id] = {
-                    **a.to_dict(),
+                    **_app_with_environments(a),
                     'is_owner': False,
                     'role': member.role.value if member else 'viewer',
                 }
@@ -82,6 +107,9 @@ async def create_app(data: AppCreateRequest, request: Request, response: Respons
     new_app = App(
         name=name,
         url=data.url.strip() if data.url else "",
+        production_url=data.production_url.strip() if data.production_url else None,
+        github_repo=data.github_repo.strip() if data.github_repo else None,
+        prod_monitoring_enabled=bool(data.prod_monitoring_enabled),
         description=data.description.strip() if data.description else "",
         owner_id=user.id,
         workspace_id=workspace_id,
@@ -102,7 +130,7 @@ async def create_app(data: AppCreateRequest, request: Request, response: Respons
     # Auto-switch to new app
     response.set_cookie(key="current_app_id", value=str(new_app.id), httponly=True, max_age=60*60*24*30, path="/")
 
-    return {'message': 'App created', 'app': new_app.to_dict()}
+    return {'message': 'App created', 'app': _app_with_environments(new_app)}
 
 @router.put("/api/apps/{app_id}")
 async def update_app(app_id: str, data: AppUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -117,6 +145,12 @@ async def update_app(app_id: str, data: AppUpdateRequest, user: User = Depends(g
         app_obj.name = data.name.strip()
     if data.url is not None:
         app_obj.url = data.url.strip()
+    if data.production_url is not None:
+        app_obj.production_url = data.production_url.strip() or None
+    if data.github_repo is not None:
+        app_obj.github_repo = data.github_repo.strip() or None
+    if data.prod_monitoring_enabled is not None:
+        app_obj.prod_monitoring_enabled = bool(data.prod_monitoring_enabled)
     if data.description is not None:
         app_obj.description = data.description.strip()
     if data.is_active is not None:
@@ -138,7 +172,108 @@ async def update_app(app_id: str, data: AppUpdateRequest, user: User = Depends(g
     db.add(log)
     db.commit()
 
-    return {'message': 'App updated', 'app': app_obj.to_dict()}
+    return {'message': 'App updated', 'app': _app_with_environments(app_obj)}
+
+
+@router.get("/api/apps/{app_id}")
+async def get_app(app_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from dependencies import check_app_role
+    app_obj = db.query(App).filter(App.id == app_id).first()
+    if not app_obj:
+        raise HTTPException(status_code=404, detail="App not found")
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester, RoleEnum.viewer])
+    return {'app': _app_with_environments(app_obj)}
+
+
+@router.get("/api/apps/{app_id}/sdk-snippet")
+async def get_sdk_snippet(
+    app_id: str,
+    request: Request,
+    environment: str = "development",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from dependencies import check_app_role
+    app_obj = db.query(App).filter(App.id == app_id).first()
+    if not app_obj:
+        raise HTTPException(status_code=404, detail="App not found")
+    check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester, RoleEnum.viewer])
+
+    env = environment.lower() if environment and environment.lower() in ("development", "production") else "development"
+    api_key = (
+        (app_obj.dev_api_key or app_obj.client_key)
+        if env == "development"
+        else (app_obj.prod_api_key or app_obj.client_key)
+    )
+    base_url = str(request.base_url).rstrip("/")
+
+    middleware_js = f"""// Nexvora {env.title()} Error & Telemetry Middleware
+window.addEventListener("error", (event) => {{
+  fetch("{base_url}/api/ingest/error", {{
+    method: "POST",
+    headers: {{
+      "Content-Type": "application/json",
+      "X-Nexvora-Key": "{api_key}"
+    }},
+    body: JSON.stringify({{
+      message: event.message || "Unhandled Error",
+      url: window.location.href,
+      line: String(event.lineno || ""),
+      column: String(event.colno || ""),
+      stack: event.error?.stack || "",
+      environment: "{env}"
+    }})
+  }}).catch(() => {{}});
+}});"""
+
+    otlp_env = f"""OTEL_EXPORTER_OTLP_ENDPOINT={base_url}
+OTEL_EXPORTER_OTLP_HEADERS=X-Nexvora-Key={api_key}
+OTEL_RESOURCE_ATTRIBUTES=service.name={app_obj.name.lower().replace(' ', '-')},deployment.environment={env}"""
+
+    nexvora_agent_py = f"""# nexvora_agent.py — Lightweight {env.title()} System & Heartbeat Agent
+import time
+import psutil
+import requests
+
+API_URL = "{base_url}/api/ingest/metrics"
+HEADERS = {{
+    "Content-Type": "application/json",
+    "X-Nexvora-Key": "{api_key}",
+}}
+
+while True:
+    payload = {{
+        "cpu_percent": psutil.cpu_percent(interval=1),
+        "ram_percent": psutil.virtual_memory().percent,
+        "disk_percent": psutil.disk_usage("/").percent,
+        "environment": "{env}",
+    }}
+    try:
+        requests.post(API_URL, json=payload, headers=HEADERS, timeout=5)
+    except Exception as exc:
+        print("Nexvora agent error:", exc)
+    time.sleep(15)"""
+
+    curl_test = (
+        f'curl -X POST "{base_url}/api/ingest/error" '
+        f'-H "Content-Type: application/json" '
+        f'-H "X-Nexvora-Key: {api_key}" '
+        f'-d \'{{"message": "Test {env} error", "environment": "{env}", "severity": "medium"}}\''
+    )
+
+    return {
+        "app_id": app_obj.id,
+        "app_name": app_obj.name,
+        "environment": env,
+        "api_key": api_key,
+        "ingest_base_url": base_url,
+        "snippets": {
+            "middleware_js": middleware_js,
+            "otlp_env": otlp_env,
+            "nexvora_agent_py": nexvora_agent_py,
+            "curl_test": curl_test,
+        },
+    }
 
 @router.delete("/api/apps/{app_id}")
 async def delete_app(app_id: str, request: Request, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
