@@ -915,12 +915,28 @@ def init_db(db_uri):
     engine_kwargs = {"echo": False, "pool_pre_ping": True}
     if not db_uri.startswith("sqlite"):
         engine_kwargs.update({
-            "pool_recycle": 300,
+            "pool_recycle": 60,
             "pool_size": 5,
             "max_overflow": 10,
         })
+        connect_args = {
+            "connect_timeout": 10,
+            "keepalives": 1,
+            "keepalives_idle": 30,
+            "keepalives_interval": 10,
+            "keepalives_count": 5,
+        }
         if "sslmode=" not in db_uri and "localhost" not in db_uri and "127.0.0.1" not in db_uri:
-            engine_kwargs["connect_args"] = {"sslmode": "require"}
+            connect_args["sslmode"] = "require"
+        try:
+            import socket
+            from urllib.parse import urlparse
+            host = urlparse(db_uri).hostname
+            if host and host not in ("localhost", "127.0.0.1"):
+                connect_args["hostaddr"] = socket.gethostbyname(host)
+        except Exception:
+            pass
+        engine_kwargs["connect_args"] = connect_args
     engine = create_engine(db_uri, **engine_kwargs)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine)

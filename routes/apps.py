@@ -57,6 +57,19 @@ async def list_apps(request: Request, user: User = Depends(get_current_user), db
     current_workspace_id = request.cookies.get('current_workspace_id')
     all_apps = {}
 
+    if not current_workspace_id:
+        # Auto-select the user's first workspace if they have no personal (workspace_id=None) apps
+        personal_count = db.query(App).filter(App.owner_id == user.id, App.workspace_id == None).count()
+        if personal_count == 0:
+            from models import Workspace, WorkspaceMember
+            first_ws = db.query(Workspace).filter(Workspace.owner_id == user.id).first()
+            if not first_ws:
+                wm = db.query(WorkspaceMember).filter(WorkspaceMember.user_id == user.id).first()
+                if wm:
+                    first_ws = db.query(Workspace).filter(Workspace.id == wm.workspace_id).first()
+            if first_ws:
+                current_workspace_id = first_ws.id
+
     if current_workspace_id:
         from models import Workspace, WorkspaceMember
         workspace = db.query(Workspace).filter(Workspace.id == current_workspace_id).first()

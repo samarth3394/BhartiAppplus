@@ -13,6 +13,15 @@ from models import (
     ActivityLog, AppMember, RoleEnum, User
 )
 from dependencies import get_db, get_current_user, check_app_role
+from routes.dashboard import _get_current_app
+
+
+def _require_app_id(db: Session, user: User, request: Optional[Request]) -> str:
+    cookie_app_id = request.cookies.get('current_app_id') if request else None
+    app = _get_current_app(db, user, cookie_app_id)
+    if not app:
+        raise HTTPException(status_code=400, detail="No app selected")
+    return app.id
 
 router = APIRouter(tags=["bugs"])
 templates = Jinja2Templates(directory="templates")
@@ -52,9 +61,7 @@ class CommentCreateRequest(BaseModel):
 @router.get("/api/bugs")
 async def list_bugs(request: Request, status: Optional[str] = None, severity: Optional[str] = None, assignee: Optional[str] = None, search: Optional[str] = None, sort: str = "newest", user: User = Depends(get_current_user), db: Session = Depends(get_db), environment: Optional[str] = None):
     from dependencies import get_user_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     query = db.query(Bug).filter(Bug.app_id == app_id)
 
@@ -113,9 +120,7 @@ async def list_bugs(request: Request, status: Optional[str] = None, severity: Op
 @router.post("/api/bugs", status_code=status.HTTP_201_CREATED)
 async def create_bug(data: BugCreateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
 
@@ -181,9 +186,7 @@ async def create_bug_from_source(
     """Create a Bug ticket directly from a Dev/Prod AppErrorLog or a Prod UptimeIncident."""
     from models import AppErrorLog, UptimeIncident, AiIncident
 
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
 
@@ -253,9 +256,7 @@ async def create_bug_from_source(
 @router.put("/api/bugs/{bug_id}")
 async def update_bug(bug_id: str, data: BugUpdateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
 
@@ -328,9 +329,7 @@ async def update_bug(bug_id: str, data: BugUpdateRequest, request: Request, user
 @router.delete("/api/bugs/{bug_id}")
 async def delete_bug(bug_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
@@ -353,9 +352,7 @@ async def delete_bug(bug_id: str, request: Request, user: User = Depends(get_cur
 
 @router.post("/api/bugs/{bug_id}/attachments", status_code=status.HTTP_201_CREATED)
 async def upload_attachment(bug_id: str, request: Request, file: UploadFile = File(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
 
@@ -389,9 +386,7 @@ async def upload_attachment(bug_id: str, request: Request, file: UploadFile = Fi
 
 @router.get("/api/bugs/{bug_id}/attachments")
 async def list_attachments(bug_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     attachments = db.query(BugAttachment).filter(BugAttachment.bug_id == bug_id).order_by(
         BugAttachment.uploaded_at.desc()
@@ -409,9 +404,7 @@ async def bug_history(bug_id: str, request: Request, user: User = Depends(get_cu
 
 @router.get("/api/bugs/{bug_id}/comments")
 async def get_bug_comments(bug_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     bug = db.query(Bug).filter(Bug.id == bug_id, Bug.app_id == app_id).first()
     if not bug:
@@ -425,9 +418,7 @@ async def get_bug_comments(bug_id: str, request: Request, user: User = Depends(g
 
 @router.post("/api/bugs/{bug_id}/comments", status_code=status.HTTP_201_CREATED)
 async def create_bug_comment(bug_id: str, data: CommentCreateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
 
@@ -461,9 +452,7 @@ async def create_bug_comment(bug_id: str, data: CommentCreateRequest, request: R
 
 @router.post("/api/bugs/{bug_id}/analyze")
 async def analyze_bug_ai(bug_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer, RoleEnum.tester])
 
@@ -492,9 +481,7 @@ async def generate_bug_fix_diff(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
@@ -522,7 +509,7 @@ async def generate_bug_fix_diff(
     source_snippet = ""
     app_obj = db.query(App).filter(App.id == app_id).first()
     app_settings = (app_obj.settings or {}) if app_obj else {}
-    repo = app_settings.get("github_repo")
+    repo = app_settings.get("github_repo") or (app_obj.github_repo if app_obj else None)
     token = app_settings.get("github_token")
 
     if repo:
@@ -566,9 +553,7 @@ async def create_bug_pr(
     from sqlalchemy.orm.attributes import flag_modified
     from services.ai_service import generate_fix_diff
 
-    app_id = request.cookies.get('current_app_id') if request else None
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = _require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.developer])
 
@@ -594,7 +579,7 @@ async def create_bug_pr(
 
     app_obj = db.query(App).filter(App.id == app_id).first()
     app_settings = (app_obj.settings or {}) if app_obj else {}
-    repo = app_settings.get("github_repo")
+    repo = app_settings.get("github_repo") or (app_obj.github_repo if app_obj else None)
     token = app_settings.get("github_token") or os.getenv("GITHUB_TOKEN")
 
     if not repo or not token:

@@ -5,6 +5,7 @@ from typing import Optional
 
 from models import AppErrorLog, OtelTraceSpan, OtelMetricPoint
 from dependencies import get_db, get_current_user
+from routes.dashboard import _get_current_app
 
 router = APIRouter(tags=["logs"])
 
@@ -30,9 +31,10 @@ async def get_logs(
     user=Depends(get_current_user),
     environment: Optional[str] = None,
 ):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
+    app = _get_current_app(db, user, request.cookies.get('current_app_id'))
+    if not app:
         raise HTTPException(status_code=400, detail="No app selected")
+    app_id = app.id
 
     query = db.query(AppErrorLog).filter(AppErrorLog.app_id == app_id)
     query = _apply_env_filter(query, AppErrorLog, environment)
@@ -59,9 +61,10 @@ async def get_traces(
     user=Depends(get_current_user),
     environment: Optional[str] = None,
 ):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
+    app = _get_current_app(db, user, request.cookies.get('current_app_id'))
+    if not app:
         raise HTTPException(status_code=400, detail="No app selected")
+    app_id = app.id
 
     query = db.query(OtelTraceSpan).filter(OtelTraceSpan.app_id == app_id)
     query = _apply_env_filter(query, OtelTraceSpan, environment)

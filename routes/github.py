@@ -33,7 +33,7 @@ async def github_webhook(
     # Try to verify payload if a webhook secret is configured
     # In a multi-tenant app, this might come from the App.settings, but for simplicity we use an env var
     webhook_secret = os.environ.get("GITHUB_WEBHOOK_SECRET")
-    
+
     payload = await request.body()
     if webhook_secret:
         verify_signature(payload, x_hub_signature_256, webhook_secret)

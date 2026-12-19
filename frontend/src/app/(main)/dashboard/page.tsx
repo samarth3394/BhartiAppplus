@@ -43,6 +43,8 @@ function capabilityBadge(cap: AccessCapability) {
 export default function Dashboard() {
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStatsResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<boolean>(false);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [actualRole, setActualRole] = useState<AppRole>("admin");
   const [previewRole, setPreviewRole] = useState<AppRole | null>(null);
@@ -91,6 +93,11 @@ export default function Dashboard() {
           }
         }
 
+        if (sRes.status === 401 || meRes.status === 401) {
+          router.replace("/login");
+          return;
+        }
+
         if (sRes.ok) {
           const sData: DashboardStatsResponse = await sRes.json();
           if (sData.has_app === false) {
@@ -98,10 +105,13 @@ export default function Dashboard() {
             return;
           }
           setStats(sData);
+          setLoadError(false);
           const rawStatsRole = sData.role ?? sData.current_user_role;
           if (rawStatsRole) {
             resolvedRole = normalizeRole(rawStatsRole);
           }
+        } else {
+          setLoadError(true);
         }
 
         if (resolvedRole) {
@@ -126,11 +136,13 @@ export default function Dashboard() {
           }
         }
       } catch {
-        // Fallback to showcase defaults if offline/unauthenticated
+        setLoadError(true);
+      } finally {
+        setLoading(false);
       }
     };
     load();
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (environment !== "development" || !stats?.has_app) return;
@@ -158,7 +170,7 @@ export default function Dashboard() {
       }
     };
     loadDev();
-  }, [environment]);
+  }, [environment, stats?.has_app]);
 
   const handleLogDevBug = async (logId: string, msg: string) => {
     setLoggingBugId(logId);
@@ -189,10 +201,25 @@ export default function Dashboard() {
   const activeRole: AppRole = previewRole ?? actualRole;
   const roleMeta = ROLE_META[activeRole];
 
-  if (!stats) {
+  if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center font-sans">
         <div className="text-sm font-semibold text-slate-500">Loading workspace...</div>
+      </div>
+    );
+  }
+
+  if (loadError && !stats) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 font-sans">
+        <div className="text-sm font-semibold text-slate-600">Could not load workspace data.</div>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-xl bg-[#111214] text-white text-xs font-bold hover:bg-slate-800 cursor-pointer"
+        >
+          Retry
+        </button>
       </div>
     );
   }

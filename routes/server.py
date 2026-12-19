@@ -8,6 +8,7 @@ from typing import Optional
 
 from models import App, ServerMetric, User
 from dependencies import get_db, get_current_user
+from routes.dashboard import _get_current_app
 
 router = APIRouter(tags=["server"])
 templates = Jinja2Templates(directory="templates")
@@ -23,13 +24,9 @@ async def get_metrics(
     db: Session = Depends(get_db),
     environment: Optional[str] = None,
 ):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
-
-    app = db.query(App).filter(App.id == app_id).first()
+    app = _get_current_app(db, user, request.cookies.get('current_app_id'))
     if not app:
-        raise HTTPException(status_code=404, detail="App not found")
+        raise HTTPException(status_code=400, detail="No app selected")
 
     hours = 1
     if period == '24h':

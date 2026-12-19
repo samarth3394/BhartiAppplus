@@ -141,6 +141,9 @@ export default function SettingsPage() {
     slack_webhook: "https://hooks.slack.com/services/T00/B00/brexal-ops",
   });
   const [savingNotifications, setSavingNotifications] = useState(false);
+  const [githubRepo, setGithubRepo] = useState("");
+  const [githubToken, setGithubToken] = useState("");
+  const [savingGithub, setSavingGithub] = useState(false);
 
   useEffect(() => {
     const loadAppAndSnippets = async () => {
@@ -771,8 +774,74 @@ export default function SettingsPage() {
 
           {/* Integrations Tab */}
           {activeTab === "integrations" && (
-            <div className="p-6 sm:p-7">
-              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">Enterprise CI/CD Integrations</h2>
+            <div className="p-6 sm:p-7 space-y-6">
+              <h2 className="text-[17px] font-extrabold text-[#0A2540]">Enterprise CI/CD Integrations</h2>
+
+              <div className="p-5 bg-[#FAFBFD] rounded-2xl border border-slate-200/80 max-w-xl space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <Terminal size={18} className="text-[#111214]" />
+                  <h4 className="font-bold text-[14.5px] text-[#0A2540]">GitHub Repository &amp; Token (AI Fix &amp; PR)</h4>
+                </div>
+                <p className="text-[12.5px] text-[#425466] leading-relaxed">
+                  Configure your GitHub repository and a Personal Access Token (with <code>repo</code> scope) so <strong>AI Fix &amp; PR</strong> can automatically open branches and Pull Requests.
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11.5px] font-semibold text-slate-600 mb-1">GitHub Repository (owner/repo)</label>
+                    <input
+                      type="text"
+                      value={githubRepo}
+                      onChange={(e) => setGithubRepo(e.target.value)}
+                      placeholder="e.g. samarth3394/-FloodSense"
+                      className="w-full bg-white border border-slate-200 text-[#0A2540] rounded-xl py-2 px-3 text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11.5px] font-semibold text-slate-600 mb-1">GitHub Personal Access Token (PAT)</label>
+                    <input
+                      type="password"
+                      value={githubToken}
+                      onChange={(e) => setGithubToken(e.target.value)}
+                      placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                      className="w-full bg-white border border-slate-200 text-[#0A2540] rounded-xl py-2 px-3 text-xs font-mono"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingGithub}
+                    onClick={async () => {
+                      setSavingGithub(true);
+                      try {
+                        const res = await fetch(getApiUrl("/api/settings"), {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({
+                            github_repo: githubRepo.trim(),
+                            ...(githubToken.trim() ? { github_token: githubToken.trim() } : {}),
+                          }),
+                        });
+                        if (res.ok) {
+                          setStatusMessage("GitHub repository & token saved!");
+                          setTimeout(() => setStatusMessage(""), 3000);
+                        } else {
+                          setStatusMessage("Failed to save GitHub settings.");
+                          setTimeout(() => setStatusMessage(""), 3000);
+                        }
+                      } catch {
+                        setStatusMessage("Network error saving GitHub settings.");
+                        setTimeout(() => setStatusMessage(""), 3000);
+                      } finally {
+                        setSavingGithub(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#111214] text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingGithub ? "Saving..." : "Save GitHub Integration"}
+                  </button>
+                </div>
+              </div>
+
               <div className="p-5 bg-[#FAFBFD] rounded-2xl border border-slate-200/80 max-w-xl space-y-3">
                 <div className="flex items-center gap-2.5">
                   <Terminal size={18} className="text-[#111214]" />

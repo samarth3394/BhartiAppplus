@@ -491,7 +491,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         className="w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md"
                       >
                         <span className="flex items-center gap-2 text-[#0F172A]"><Folder size={12} className="text-slate-400"/> Personal</span>
-                        {!currentWorkspaceId && <Check size={12} className="text-[#111214]" />}
+                        {!currentWorkspaceId && workspaces.length === 0 && <Check size={12} className="text-[#111214]" />}
                       </button>
                       {workspaces.map(w => (
                         <button
@@ -500,7 +500,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                           className="w-full text-left px-2.5 py-1.5 text-[13px] hover:bg-slate-50 flex items-center justify-between group transition-colors rounded-md"
                         >
                           <span className="flex items-center gap-2 text-[#0F172A]"><Folder size={12} className="text-slate-400"/> {w.name}</span>
-                          {w.id === currentWorkspaceId && <Check size={12} className="text-[#111214]" />}
+                          {currentWorkspace?.id === w.id && <Check size={12} className="text-[#111214]" />}
                         </button>
                       ))}
                     </div>
