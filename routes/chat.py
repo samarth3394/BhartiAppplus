@@ -115,3 +115,49 @@ async def get_messages(workspace_id: str, limit: int = 50, skip: int = 0, user: 
     messages.reverse()
     
     return {"messages": [m.to_dict() for m in messages]}
+
+
+from pydantic import BaseModel
+
+
+class ChatMessageCreateRequest(BaseModel):
+    message: str
+
+
+@router.post("/api/workspaces/{workspace_id}/messages")
+async def post_message(
+    workspace_id: str,
+    data: ChatMessageCreateRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    workspace = db.query(Workspace).filter(Workspace.id == workspace_id).first()
+    if not workspace:
+        raise HTTPException(status_code=404, detail="Workspace not found")
+
+    is_owner = workspace.owner_id == user.id
+    is_member = (
+        db.query(WorkspaceMember)
+        .filter(WorkspaceMember.workspace_id == workspace_id, WorkspaceMember.user_id == user.id)
+        .first()
+        is not None
+    )
+    if not is_owner and not is_member:
+        raise HTTPException(status_code=403, detail="Not authorized to post to this workspace's chat")
+
+    content = (data.message or "").strip()
+    if not content:
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    msg = ChatMessage(
+        workspace_id=workspace_id,
+        user_id=user.id,
+        message=content,
+    )
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+
+    msg_dict = msg.to_dict()
+    await manager.broadcast(json.dumps({"type": "new_message", "message": msg_dict}), workspace_id)
+    return {"message": msg_dict}

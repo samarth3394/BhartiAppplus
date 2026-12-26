@@ -10,6 +10,7 @@ from pydantic import BaseModel, EmailStr
 from typing import Optional, Dict, Any
 from models import User, App, AppMember, RoleEnum, UptimeCheck, UptimeIncident, Bug, MaintenanceTask, ActivityLog, ServerMetric, RoadmapFeature, FailurePrediction, generate_uuid
 from dependencies import get_db, get_current_user, verify_password, get_password_hash, check_app_role
+from routes.dashboard import require_app_id
 import json
 import io
 import os
@@ -144,9 +145,7 @@ async def change_password(data: PasswordChangeRequest, user: User = Depends(get_
 @router.get("/api/settings/app")
 async def get_app_settings(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import get_user_app_role
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
@@ -166,9 +165,7 @@ async def get_app_settings(request: Request, user: User = Depends(get_current_us
 async def update_app_settings(data: AppSettingsRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
     from models import RoleEnum
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     
     check_app_role(db, user, app_id, [RoleEnum.admin])
 
@@ -195,9 +192,7 @@ async def update_app_settings(data: AppSettingsRequest, request: Request, user: 
 async def regenerate_app_key(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
     from models import RoleEnum
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     
     check_app_role(db, user, app_id, [RoleEnum.admin])
 
@@ -216,9 +211,7 @@ async def regenerate_app_key(request: Request, user: User = Depends(get_current_
 async def update_github_settings(data: GitHubSettingsRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
     from models import RoleEnum
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     
     check_app_role(db, user, app_id, [RoleEnum.admin])
 
@@ -242,9 +235,7 @@ async def sync_github_issues(request: Request, user: User = Depends(get_current_
     import requests
     from models import BugStatusEnum, SeverityEnum
     
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     from dependencies import check_app_role
     from models import RoleEnum as RE
     check_app_role(db, user, app_id, [RE.admin])
@@ -316,9 +307,7 @@ async def sync_github_issues(request: Request, user: User = Depends(get_current_
 
 @router.put("/api/settings/notifications")
 async def update_notification_settings(data: NotificationSettingsRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -367,9 +356,7 @@ async def update_appearance(data: AppearanceSettingsRequest, user: User = Depend
 
 @router.put("/api/settings/team-defaults")
 async def update_team_defaults(data: TeamDefaultsRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -389,9 +376,7 @@ async def update_team_defaults(data: TeamDefaultsRequest, request: Request, user
 
 @router.post("/api/settings/security/regenerate-key")
 async def regenerate_api_key(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -415,9 +400,7 @@ async def logout_all_devices(response: Response, user: User = Depends(get_curren
 
 @router.delete("/api/settings/danger/delete-app")
 async def delete_app(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
         raise HTTPException(status_code=404, detail="App not found")
@@ -449,9 +432,7 @@ async def delete_account(user: User = Depends(get_current_user), db: Session = D
 
 @router.get("/api/settings/danger/export-data")
 async def export_data(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get("current_app_id")
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
     check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
     if not app:

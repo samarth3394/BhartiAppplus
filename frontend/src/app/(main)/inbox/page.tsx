@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { getApiUrl } from "@/lib/api";
 import { Send, User as UserIcon, MessageSquare, CheckCheck, Sparkles, Hash, Circle } from "lucide-react";
 
 type ChatMessage = {
@@ -59,6 +60,9 @@ const DEFAULT_MESSAGES: ChatMessage[] = [
 export default function InboxPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [currentUserEmail, setCurrentUserEmail] = useState<string>("");
+  const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -69,34 +73,80 @@ export default function InboxPage() {
     scrollToBottom();
   }, [messages]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim()) return;
-
-    const userMsg: ChatMessage = {
-      id: "msg-" + Date.now(),
-      sender_name: "Samarth Choudhar",
-      sender_email: "samarth@brexal.com",
-      avatar_url: "/avatars/samarth.png",
-      content: newMessage.trim(),
-      created_at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  useEffect(() => {
+    const loadChat = async () => {
+      try {
+        const [meRes, wsRes] = await Promise.all([
+          fetch(getApiUrl("/api/auth/me"), { credentials: "include" }),
+          fetch(getApiUrl("/api/workspaces"), { credentials: "include" }),
+        ]);
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          setCurrentUserEmail(meData?.user?.email || "");
+        }
+        if (wsRes.ok) {
+          const wsData = await wsRes.json();
+          const wsList = wsData.workspaces || [];
+          const activeId = wsData.current_workspace_id || (wsList[0]?.id ?? null);
+          setWorkspaceId(activeId);
+          if (activeId) {
+            const msgRes = await fetch(getApiUrl(`/api/workspaces/${activeId}/messages`), {
+              credentials: "include",
+            });
+            if (msgRes.ok) {
+              const msgData = await msgRes.json();
+              const mapped: ChatMessage[] = (msgData.messages || []).map((m: any) => ({
+                id: m.id,
+                sender_name: m.user_name || m.user_email || "Team Member",
+                sender_email: m.user_email || "",
+                avatar_url: m.avatar_url || "",
+                content: m.message || m.content || "",
+                created_at: m.created_at
+                  ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                  : "recent",
+              }));
+              setMessages(mapped);
+            }
+          }
+        }
+      } catch {
+        // Ignore offline errors
+      }
     };
+    loadChat();
+  }, []);
 
-    setMessages(prev => [...prev, userMsg]);
-    setNewMessage("");
-
-    // Realistic AI reply after 1.2 seconds if mentioned or asked
-    setTimeout(() => {
-      const aiReply: ChatMessage = {
-        id: "msg-ai-" + Date.now(),
-        sender_name: "Brexal AI Copilot",
-        sender_email: "copilot@brexal.ai",
-        content: `Acknowledged: "${userMsg.content}". Ingress telemetry verified across all worker nodes. Zero regressions recorded.`,
-        created_at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        is_ai: true
-      };
-      setMessages(prev => [...prev, aiReply]);
-    }, 1200);
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !workspaceId || sending) return;
+    const text = newMessage.trim();
+    setSending(true);
+    try {
+      const res = await fetch(getApiUrl(`/api/workspaces/${workspaceId}/messages`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ message: text }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const m = data.message;
+        const savedMsg: ChatMessage = {
+          id: m.id,
+          sender_name: m.user_name || m.user_email || "You",
+          sender_email: m.user_email || currentUserEmail,
+          avatar_url: m.avatar_url || "",
+          content: m.message || text,
+          created_at: m.created_at
+            ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        };
+        setMessages((prev) => [...prev, savedMsg]);
+        setNewMessage("");
+      }
+    } finally {
+      setSending(false);
+    }
   };
 
   return (

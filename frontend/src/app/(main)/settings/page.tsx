@@ -118,15 +118,15 @@ export default function SettingsPage() {
 
   // App Settings State
   const [appSettings, setAppSettings] = useState({
-    name: "Bharti Nexus",
-    url: "http://localhost:3000",
+    name: "",
+    url: "",
     production_url: "",
     prod_monitoring_enabled: false,
-    description: "Enterprise AI Observability & Incident Autonomous Telemetry Mesh",
+    description: "",
     check_interval: 5,
-    client_key: "bnx_live_sec_994a8e2b71c4f0",
-    dev_api_key: "nv_dev_demo_994a8e2b71c4",
-    prod_api_key: "nv_prod_demo_994a8e2b71c4",
+    client_key: "",
+    dev_api_key: "",
+    prod_api_key: "",
     is_active: true,
   });
   const [savingApp, setSavingApp] = useState(false);
@@ -134,11 +134,11 @@ export default function SettingsPage() {
   // Notification Settings State
   const [notificationSettings, setNotificationSettings] = useState({
     alert_email: true,
-    alert_email_address: "alerts@brexal.com",
+    alert_email_address: "",
     alert_whatsapp: false,
-    alert_whatsapp_number: "+91 98765 43210",
+    alert_whatsapp_number: "",
     weekly_cto_report: true,
-    slack_webhook: "https://hooks.slack.com/services/T00/B00/brexal-ops",
+    slack_webhook: "",
   });
   const [savingNotifications, setSavingNotifications] = useState(false);
   const [githubRepo, setGithubRepo] = useState("");
@@ -176,7 +176,7 @@ export default function SettingsPage() {
             setCurrentApp(selected);
             setAppSettings({
               name: selected.name || "Nexvora App",
-              url: selected.url || "http://localhost:3000",
+              url: selected.url || "",
               production_url: selected.production_url || "",
               prod_monitoring_enabled: Boolean(selected.prod_monitoring_enabled),
               description: selected.description || "",

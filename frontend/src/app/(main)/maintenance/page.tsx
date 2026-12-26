@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { getApiUrl } from "@/lib/api";
 import { Wrench, CheckCircle2, Clock, AlertCircle, Plus, Calendar, Check, X } from "lucide-react";
 
 type MaintenanceTask = {
@@ -75,31 +76,61 @@ export default function MaintenancePage() {
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [newTask, setNewTask] = useState({ title: '', description: '', frequency: 'weekly', due_date: '' });
 
-  const completeTask = (taskId: string) => {
+  const loadTasks = async () => {
+    try {
+      const res = await fetch(getApiUrl("/api/maintenance"), { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setTasks({
+          today: Array.isArray(data.today) ? data.today : [],
+          upcoming: Array.isArray(data.upcoming) ? data.upcoming : [],
+          overdue: Array.isArray(data.overdue) ? data.overdue : [],
+        });
+      }
+    } catch {
+      // Keep graceful empty state
+    }
+  };
+
+  useEffect(() => {
+    loadTasks();
+  }, []);
+
+  const completeTask = async (taskId: string) => {
     setTasks(prev => ({
       ...prev,
       today: prev.today.filter(t => t.id !== taskId),
       upcoming: prev.upcoming.filter(t => t.id !== taskId),
+      overdue: prev.overdue.filter(t => t.id !== taskId),
     }));
+    try {
+      await fetch(getApiUrl(`/api/maintenance/${taskId}/complete`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({}),
+      });
+      loadTasks();
+    } catch {
+      // Ignore offline error
+    }
   };
 
-  const handleCreateTask = () => {
+  const handleCreateTask = async () => {
     if (!newTask.title.trim()) return;
-    const created: MaintenanceTask = {
-      id: "maint-" + Date.now(),
-      title: newTask.title,
-      description: newTask.description,
-      frequency: newTask.frequency,
-      due_date: newTask.due_date || "Next Week",
-      is_active: true,
-      last_completed: null,
-      last_completed_by: null
-    };
-
-    setTasks(prev => ({
-      ...prev,
-      upcoming: [created, ...prev.upcoming]
-    }));
+    try {
+      const res = await fetch(getApiUrl("/api/maintenance"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(newTask),
+      });
+      if (res.ok) {
+        await loadTasks();
+      }
+    } catch {
+      // Ignore offline error
+    }
     setShowTaskModal(false);
     setNewTask({ title: '', description: '', frequency: 'weekly', due_date: '' });
   };

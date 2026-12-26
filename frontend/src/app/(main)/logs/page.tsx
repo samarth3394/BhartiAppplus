@@ -16,6 +16,14 @@ type LogEntry = {
   timestamp: string;
   status_code: number;
   environment?: string;
+  severity?: string;
+  occurrence_count?: number;
+  first_seen?: string;
+  last_seen?: string;
+  status?: string;
+  branch?: string | null;
+  commit_sha?: string | null;
+  release?: string | null;
 };
 
 const DEFAULT_LOGS: LogEntry[] = [
@@ -85,23 +93,56 @@ export default function LogsPage() {
               stack_trace?: string;
               url?: string;
               timestamp?: string;
+              first_seen?: string;
+              last_seen?: string;
               environment?: string;
+              level?: string;
+              severity?: string;
+              status_code?: number | null;
+              occurrence_count?: number;
+              status?: string;
+              branch?: string | null;
+              commit_sha?: string | null;
+              release?: string | null;
               metadata?: Record<string, unknown>;
-            }) => ({
-              id: l.id,
-              level: l.message.toLowerCase().includes("warn")
-                ? "warn"
-                : l.message.toLowerCase().includes("info")
-                ? "info"
-                : "error",
-              message: l.message,
-              stack: l.stack_trace || JSON.stringify(l.metadata || {}, null, 2),
-              url: l.url || "/api/ingest",
-              ip: String(l.metadata?.service || l.environment || environment),
-              timestamp: l.timestamp ? new Date(l.timestamp).toLocaleString() : "recent",
-              status_code: l.message.toLowerCase().includes("info") ? 200 : 500,
-              environment: l.environment || environment,
-            })
+            }) => {
+              const rawLevel = (l.level || "error").toLowerCase();
+              const level: "error" | "warn" | "info" =
+                rawLevel === "warn" || rawLevel === "warning"
+                  ? "warn"
+                  : rawLevel === "info" || rawLevel === "debug"
+                  ? "info"
+                  : "error";
+              const statusCode =
+                typeof l.status_code === "number"
+                  ? l.status_code
+                  : level === "info"
+                  ? 200
+                  : level === "warn"
+                  ? 400
+                  : 500;
+              return {
+                id: l.id,
+                level,
+                message: l.message,
+                stack: l.stack_trace || JSON.stringify(l.metadata || {}, null, 2),
+                url: l.url || "/api/ingest",
+                ip: String(l.metadata?.service || l.environment || environment),
+                timestamp: (l.last_seen || l.timestamp)
+                  ? new Date(l.last_seen || l.timestamp || "").toLocaleString()
+                  : "recent",
+                status_code: statusCode,
+                environment: l.environment || environment,
+                severity: l.severity || "high",
+                occurrence_count: l.occurrence_count || 1,
+                first_seen: l.first_seen,
+                last_seen: l.last_seen,
+                status: l.status || "open",
+                branch: l.branch || null,
+                commit_sha: l.commit_sha || null,
+                release: l.release || null,
+              };
+            }
           );
           setLogs(mapped);
           setSelectedLog(mapped[0] || null);
@@ -413,8 +454,13 @@ export default function LogsPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {getLevelBadge(log.level, log.status_code)}
+                        {(log.occurrence_count || 1) > 1 && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#111214] text-white font-mono">
+                            ×{log.occurrence_count}
+                          </span>
+                        )}
                         <span className="text-[12px] font-mono font-bold text-[#0A2540]">{log.url}</span>
                       </div>
                       <span className="text-[11px] text-[#425466] font-mono">{log.timestamp}</span>
@@ -424,8 +470,25 @@ export default function LogsPage() {
                       {log.message}
                     </p>
 
-                    <div className="flex items-center justify-between gap-3.5 mt-2 text-[11px] text-[#425466] font-mono">
-                      <span>Env: {log.environment || environment}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-[#425466] font-mono">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>Env: {log.environment || environment}</span>
+                        {log.branch && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">
+                            {log.branch}
+                          </span>
+                        )}
+                        {log.commit_sha && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">
+                            {log.commit_sha.slice(0, 7)}
+                          </span>
+                        )}
+                        {log.status && log.status !== "open" && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] uppercase">
+                            {log.status}
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={(e) => {

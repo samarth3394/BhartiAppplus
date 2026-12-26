@@ -11,6 +11,7 @@ from models import (
     App, AppMember, User, RoleEnum, ActivityLog
 )
 from dependencies import get_db, get_current_user, get_current_user_optional, check_app_role, get_user_app_role
+from routes.dashboard import require_app_id
 
 router = APIRouter(tags=["teams"])
 templates = Jinja2Templates(directory="templates")
@@ -26,9 +27,7 @@ class UpdateRoleRequest(BaseModel):
 
 @router.get("/api/teams/members")
 async def list_members(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
@@ -65,9 +64,7 @@ async def list_members(request: Request, user: User = Depends(get_current_user),
 
 @router.post("/api/teams/invite", status_code=status.HTTP_201_CREATED)
 async def invite_member(data: InviteMemberRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -129,9 +126,7 @@ async def invite_member(data: InviteMemberRequest, request: Request, user: User 
 
 @router.put("/api/teams/members/{member_id}")
 async def update_member_role(member_id: str, data: UpdateRoleRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -163,9 +158,7 @@ async def update_member_role(member_id: str, data: UpdateRoleRequest, request: R
 
 @router.delete("/api/teams/members/{member_id}")
 async def remove_member(member_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin])
     app = db.query(App).filter(App.id == app_id).first()
@@ -191,9 +184,7 @@ async def remove_member(member_id: str, request: Request, user: User = Depends(g
 
 @router.get("/api/teams/activity")
 async def team_activity(request: Request, user_id: Optional[str] = None, entity_type: Optional[str] = None, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 

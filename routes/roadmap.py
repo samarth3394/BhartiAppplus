@@ -9,6 +9,7 @@ import dateutil.parser
 
 from models import RoadmapFeature, AppMember, RoleEnum, ActivityLog, App, User
 from dependencies import get_db, get_current_user
+from routes.dashboard import require_app_id
 
 router = APIRouter(tags=["roadmap"])
 templates = Jinja2Templates(directory="templates")
@@ -45,9 +46,7 @@ def parse_dt(dt_str):
 @router.get("/api/roadmap")
 async def list_features(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import get_user_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     features = db.query(RoadmapFeature).filter(RoadmapFeature.app_id == app_id).order_by(
         RoadmapFeature.created_at.desc()
@@ -61,9 +60,7 @@ async def list_features(request: Request, user: User = Depends(get_current_user)
 @router.post("/api/roadmap", status_code=status.HTTP_201_CREATED)
 async def create_feature(data: FeatureCreateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
@@ -99,9 +96,7 @@ async def create_feature(data: FeatureCreateRequest, request: Request, user: Use
 @router.put("/api/roadmap/{feature_id}")
 async def update_feature(feature_id: str, data: FeatureUpdateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 
@@ -140,9 +135,7 @@ async def update_feature(feature_id: str, data: FeatureUpdateRequest, request: R
 @router.delete("/api/roadmap/{feature_id}")
 async def delete_feature(feature_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from dependencies import check_app_role
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 

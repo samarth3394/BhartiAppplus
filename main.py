@@ -111,6 +111,23 @@ async def root():
     return JSONResponse(content={"message": "Nexvora API is running"})
 
 
+@app.get("/api/cron/uptime")
+async def cron_uptime_checks(request: Request):
+    """Trigger uptime checks on-demand (for Vercel Cron or external schedulers)."""
+    import os
+    from database import db_session
+    from services.uptime_service import run_all_uptime_checks
+
+    cron_secret = os.getenv("CRON_SECRET")
+    if cron_secret:
+        auth_header = request.headers.get("authorization", "")
+        if auth_header != f"Bearer {cron_secret}":
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized cron request"})
+
+    run_all_uptime_checks(db_session)
+    return JSONResponse(content={"status": "ok", "message": "Uptime checks executed"})
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=5000)

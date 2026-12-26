@@ -11,6 +11,7 @@ from models import (
     AppMember, RoleEnum, App, User
 )
 from dependencies import get_db, get_current_user, check_app_role, get_user_app_role
+from routes.dashboard import require_app_id
 
 router = APIRouter(tags=["maintenance"])
 templates = Jinja2Templates(directory="templates")
@@ -52,9 +53,7 @@ def _check_permission(db: Session, app_id: str, current_user_id: str, min_role: 
 # Removed HTML Route
 @router.get("/api/maintenance")
 async def list_tasks(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
         
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -94,9 +93,7 @@ async def list_tasks(request: Request, user: User = Depends(get_current_user), d
 
 @router.post("/api/maintenance", status_code=status.HTTP_201_CREATED)
 async def create_task(data: TaskCreateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
@@ -149,9 +146,7 @@ async def create_task(data: TaskCreateRequest, request: Request, user: User = De
 
 @router.put("/api/maintenance/{task_id}")
 async def update_task(task_id: str, data: TaskUpdateRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
@@ -182,9 +177,7 @@ async def update_task(task_id: str, data: TaskUpdateRequest, request: Request, u
 
 @router.post("/api/maintenance/{task_id}/complete")
 async def complete_task(task_id: str, data: TaskCompleteRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager, RoleEnum.developer])
 
@@ -234,9 +227,7 @@ async def task_history(task_id: str, request: Request, user: User = Depends(get_
 
 @router.delete("/api/maintenance/{task_id}")
 async def delete_task(task_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     check_app_role(db, user, app_id, [RoleEnum.admin, RoleEnum.project_manager])
 

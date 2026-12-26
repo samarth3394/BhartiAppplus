@@ -97,6 +97,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   const [activeRole, setActiveRole] = useState<AppRole>("admin");
   const [backendAllowedRoutes, setBackendAllowedRoutes] = useState<string[] | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
+  const [navLoaded, setNavLoaded] = useState(false);
   const [topEnv, setTopEnv] = useState<"development" | "production">("development");
   const [connectModalOpen, setConnectModalOpen] = useState(false);
 
@@ -155,27 +156,29 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   const fetchData = async () => {
     try {
-      const wRes = await fetch(getApiUrl("/api/workspaces"), { credentials: "include" });
+      const [wRes, aRes, nRes] = await Promise.all([
+        fetch(getApiUrl("/api/workspaces"), { credentials: "include" }),
+        fetch(getApiUrl("/api/apps"), { credentials: "include" }),
+        fetch(getApiUrl("/api/notifications"), { credentials: "include" }),
+      ]);
       if (wRes.ok) {
         const wData = await wRes.json();
         setWorkspaces(wData.workspaces || []);
         setCurrentWorkspaceId(wData.current_workspace_id);
       }
-
-      const aRes = await fetch(getApiUrl("/api/apps"), { credentials: "include" });
       if (aRes.ok) {
         const aData = await aRes.json();
         setApps(aData.apps || []);
         setCurrentAppId(aData.current_app_id);
       }
-
-      const nRes = await fetch(getApiUrl("/api/notifications"), { credentials: "include" });
       if (nRes.ok) {
         const nData = await nRes.json();
         setNotifications(nData.notifications || []);
       }
-    } catch (err) {
+    } catch {
       // Silently fail if backend is unreachable, it will retry on next poll
+    } finally {
+      setNavLoaded(true);
     }
   };
 
@@ -420,7 +423,16 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
         {/* User Info & Sign out in Sidebar */}
         <div className="p-3 border-t border-slate-200 bg-white shrink-0">
-          <div className={`flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 ${isSidebarCollapsed ? "lg:justify-center lg:px-1" : ""}`}>
+            {!authLoaded ? (
+              <div className="flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 animate-pulse">
+                <div className="w-8 h-8 rounded-full bg-slate-200 shrink-0" />
+                <div className={`flex-1 space-y-1.5 ${isSidebarCollapsed ? "lg:hidden" : ""}`}>
+                  <div className="h-3 w-20 bg-slate-200 rounded" />
+                  <div className="h-2.5 w-28 bg-slate-200 rounded" />
+                </div>
+              </div>
+            ) : (
+            <div className={`flex items-center gap-2.5 px-2.5 py-2 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 ${isSidebarCollapsed ? "lg:justify-center lg:px-1" : ""}`}>
             {authUser.avatar_url ? (
               <img 
                 src={authUser.avatar_url} 
@@ -442,6 +454,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               <span className="text-[10px] text-slate-500 font-mono truncate">{authUser.email}</span>
             </div>
           </div>
+          )}
           <button
             onClick={handleSignOut}
             title="Sign out"
@@ -460,6 +473,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             
             {/* App Switcher Dropdown */}
             <div className="relative">
+              {!navLoaded ? (
+                <div className="h-8 w-40 rounded-lg bg-slate-100 animate-pulse" />
+              ) : (
               <button 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center gap-1.5 text-slate-600 text-[13px] hover:text-[#0F172A] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-100 border border-transparent hover:border-slate-200"
@@ -474,6 +490,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                 )}
                 <ChevronDown size={12} className="ml-0.5 text-slate-400" />
               </button>
+              )}
 
               {isDropdownOpen && (
                 <>

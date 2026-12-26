@@ -616,6 +616,17 @@ class AppErrorLog(Base):
     column = Column(String(50), default='')
     user_agent = Column(String(500), default='')
     environment = Column(String(20), default='production', index=True)
+    level = Column(String(20), default='error', index=True)
+    severity = Column(String(20), default='high', index=True)
+    status_code = Column(Integer, nullable=True)
+    fingerprint = Column(String(64), nullable=True, index=True)
+    occurrence_count = Column(Integer, default=1)
+    first_seen = Column(DateTime, default=utc_now)
+    last_seen = Column(DateTime, default=utc_now, index=True)
+    status = Column(String(20), default='open', index=True)  # open | resolved | ignored
+    commit_sha = Column(String(64), nullable=True)
+    branch = Column(String(120), nullable=True)
+    release = Column(String(120), nullable=True)
     metadata_json = Column(JSON, default=dict)
     timestamp = Column(DateTime, default=utc_now, index=True)
 
@@ -633,6 +644,17 @@ class AppErrorLog(Base):
             'column': self.column,
             'user_agent': self.user_agent,
             'environment': self.environment or 'production',
+            'level': self.level or 'error',
+            'severity': self.severity or 'high',
+            'status_code': self.status_code,
+            'fingerprint': self.fingerprint,
+            'occurrence_count': self.occurrence_count or 1,
+            'first_seen': self.first_seen.isoformat() if self.first_seen else (self.timestamp.isoformat() if self.timestamp else None),
+            'last_seen': self.last_seen.isoformat() if self.last_seen else (self.timestamp.isoformat() if self.timestamp else None),
+            'status': self.status or 'open',
+            'commit_sha': self.commit_sha,
+            'branch': self.branch,
+            'release': self.release,
             'metadata': self.metadata_json,
             'timestamp': self.timestamp.isoformat() if self.timestamp else None,
         }

@@ -8,6 +8,7 @@ from typing import Optional
 from services.ai_service import generate_cto_summary
 from models import App, FailurePrediction, User
 from dependencies import get_db, get_current_user
+from routes.dashboard import require_app_id
 
 router = APIRouter(tags=["ai_dashboard"])
 templates = Jinja2Templates(directory="templates")
@@ -20,9 +21,7 @@ class AISettingsRequest(BaseModel):
 # Removed HTML Route
 @router.get("/api/ai-dashboard/summary")
 async def get_ai_summary(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
         
     result = generate_cto_summary(db, app_id)
     if result['status'] == 'error':
@@ -32,9 +31,7 @@ async def get_ai_summary(request: Request, user: User = Depends(get_current_user
 
 @router.get("/api/ai-dashboard/settings")
 async def get_ai_dashboard_settings(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
         
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -52,9 +49,7 @@ async def get_ai_dashboard_settings(request: Request, user: User = Depends(get_c
 
 @router.post("/api/ai-dashboard/settings")
 async def update_ai_dashboard_settings(data: AISettingsRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
         
     app = db.query(App).filter(App.id == app_id).first()
     if not app:
@@ -84,9 +79,7 @@ async def update_ai_dashboard_settings(data: AISettingsRequest, request: Request
 
 @router.post("/api/predictions/run")
 async def run_prediction_api(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     from services.prediction_engine import run_prediction
     result = run_prediction(db, app_id)
@@ -94,9 +87,7 @@ async def run_prediction_api(request: Request, user: User = Depends(get_current_
 
 @router.get("/api/predictions/latest")
 async def get_latest_prediction(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    app_id = request.cookies.get('current_app_id')
-    if not app_id:
-        raise HTTPException(status_code=400, detail="No app selected")
+    app_id = require_app_id(db, user, request)
 
     prediction = db.query(FailurePrediction).filter(FailurePrediction.app_id == app_id).order_by(
         FailurePrediction.created_at.desc()

@@ -9,6 +9,7 @@ from typing import Optional
 
 from models import App, UptimeCheck, UptimeIncident, ActivityLog, AiIncident, User
 from dependencies import get_db, get_current_user
+from routes.dashboard import _get_current_app
 
 router = APIRouter(tags=["uptime"])
 templates = Jinja2Templates(directory="templates")
@@ -23,19 +24,7 @@ class ConfigureMonitoringRequest(BaseModel):
 # Removed HTML Route
 
 def _get_current_app_or_fallback(request: Request, user: User, db: Session):
-    app_id = request.cookies.get('current_app_id')
-    app = None
-    if app_id:
-        app = db.query(App).filter(App.id == app_id).first()
-    
-    if not app:
-        app = db.query(App).filter(App.owner_id == user.id).first()
-        if not app:
-            from models import AppMember
-            member = db.query(AppMember).filter(AppMember.user_id == user.id).first()
-            if member:
-                app = member.app
-
+    app = _get_current_app(db, user, request.cookies.get('current_app_id'))
     if not app:
         raise HTTPException(status_code=400, detail="No app selected or created")
     return app

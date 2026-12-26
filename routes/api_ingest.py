@@ -4,6 +4,11 @@ from sqlalchemy import or_
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from typing import Optional, Any
+import hashlib
+import os
+import re
+import threading
+import time
 import uuid
 
 from models import (
@@ -24,8 +29,236 @@ class ErrorIngestRequest(BaseModel):
     userAgent: Optional[str] = ""
     timestamp: Optional[str] = None
     auto_create_bug: Optional[bool] = False
+    level: Optional[str] = None
     severity: Optional[str] = "high"
+    status_code: Optional[int] = None
     environment: Optional[str] = None
+    commit_sha: Optional[str] = None
+    branch: Optional[str] = None
+    release: Optional[str] = None
+    metadata: Optional[dict[str, Any]] = None
+
+
+class ErrorBatchIngestRequest(BaseModel):
+    errors: list[ErrorIngestRequest]
+
+
+# ─── Secret Scrubbing ─────────────────────────────────────────────────────────
+_SENSITIVE_KEY_PARTS = (
+    "password", "passwd", "pwd", "secret", "token", "api_key", "apikey",
+    "authorization", "cookie", "set-cookie", "x-nexvora-key", "x-brexal-key",
+    "credit_card", "card_number", "cvv", "ssn", "private_key",
+)
+_SECRET_PATTERNS = [
+    re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),
+    re.compile(r"\b(nv_(?:dev|prod)_[A-Za-z0-9]+)\b"),
+    re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{16,})\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+    re.compile(r"((?:password|passwd|token|api_key|apikey|secret)\s*[:=]\s*['\"]?)([^\s'\",;}]+)", re.IGNORECASE),
+]
+
+
+def _scrub_text(text: Optional[str]) -> str:
+    if not text:
+        return ""
+    out = str(text)
+    out = _SECRET_PATTERNS[0].sub(r"\1[REDACTED]", out)
+    out = _SECRET_PATTERNS[1].sub("[REDACTED]", out)
+    out = _SECRET_PATTERNS[2].sub("[REDACTED]", out)
+    out = _SECRET_PATTERNS[3].sub("[REDACTED]", out)
+    out = _SECRET_PATTERNS[4].sub(r"\1[REDACTED]", out)
+    return out
+
+
+def _scrub_secrets(value: Any) -> Any:
+    if isinstance(value, dict):
+        cleaned = {}
+        for k, v in value.items():
+            key_lower = str(k).lower()
+            if any(part in key_lower for part in _SENSITIVE_KEY_PARTS):
+                cleaned[k] = "[REDACTED]"
+            else:
+                cleaned[k] = _scrub_secrets(v)
+        return cleaned
+    if isinstance(value, list):
+        return [_scrub_secrets(item) for item in value]
+    if isinstance(value, str):
+        return _scrub_text(value)
+    return value
+
+
+# ─── Error Fingerprinting (Deduplication) ─────────────────────────────────────
+_UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.IGNORECASE)
+_HEX_RE = re.compile(r"\b0x[0-9a-f]+\b", re.IGNORECASE)
+_NUM_RE = re.compile(r"\b\d+\b")
+
+
+def _compute_fingerprint(app_id: str, environment: str, message: str, url: str, line: str) -> str:
+    norm_msg = _UUID_RE.sub("<uuid>", message or "")
+    norm_msg = _HEX_RE.sub("<hex>", norm_msg)
+    norm_msg = _NUM_RE.sub("<n>", norm_msg).strip().lower()
+    raw = f"{app_id}|{environment}|{norm_msg}|{(url or '').strip().lower()}|{(line or '').strip()}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _normalize_level(raw_level: Optional[str], message: str = "", status_code: Optional[int] = None) -> str:
+    if raw_level:
+        val = str(raw_level).strip().lower()
+        if val in ("debug", "info", "warn", "warning", "error", "fatal", "critical"):
+            return "warn" if val == "warning" else ("error" if val in ("fatal", "critical") else val)
+    if status_code is not None:
+        if status_code >= 500:
+            return "error"
+        if status_code >= 400:
+            return "warn"
+        return "info"
+    low = (message or "").lower()
+    if "warn" in low:
+        return "warn"
+    if "info" in low:
+        return "info"
+    return "error"
+
+
+# ─── Sliding-Window Rate Limiter ──────────────────────────────────────────────
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS: dict[str, list[float]] = {}
+INGEST_RATE_LIMIT_PER_MIN = int(os.getenv("INGEST_RATE_LIMIT_PER_MIN", "120"))
+
+
+def _check_rate_limit(app_id: str, environment: str, cost: int = 1) -> None:
+    if INGEST_RATE_LIMIT_PER_MIN <= 0:
+        return
+    now = time.time()
+    window_start = now - 60.0
+    bucket_key = f"{app_id}:{environment}"
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_BUCKETS.get(bucket_key, []) if t >= window_start]
+        if len(hits) + cost > INGEST_RATE_LIMIT_PER_MIN:
+            _RATE_BUCKETS[bucket_key] = hits
+            raise HTTPException(
+                status_code=429,
+                detail=f"Rate limit exceeded ({INGEST_RATE_LIMIT_PER_MIN} errors/min per environment). Send errors in batches or back off.",
+            )
+        hits.extend([now] * cost)
+        _RATE_BUCKETS[bucket_key] = hits
+
+
+def _record_error_event(
+    db: Session,
+    app: App,
+    data: ErrorIngestRequest,
+    env: str,
+) -> tuple[AppErrorLog, bool, Optional[str]]:
+    """Scrub secrets, compute fingerprint, deduplicate or insert error, and optionally create bug."""
+    message = _scrub_text(data.message or "Unknown Error")
+    url = _scrub_text(data.url or "")
+    line = str(data.line or "")
+    col = str(data.column or "")
+    stack = _scrub_text(data.stack or "")
+    user_agent = _scrub_text(data.userAgent or "")
+    level = _normalize_level(data.level, message, data.status_code)
+    severity = (data.severity or ("medium" if level == "warn" else ("low" if level == "info" else "high"))).strip().lower()
+    status_code = data.status_code if isinstance(data.status_code, int) else (500 if level == "error" else (400 if level == "warn" else 200))
+    commit_sha = (data.commit_sha or "").strip()[:64] or None
+    branch = (data.branch or "").strip()[:120] or None
+    release = (data.release or "").strip()[:120] or None
+
+    clean_meta = _scrub_secrets(dict(data.metadata or {}))
+    clean_meta.update({
+        "stack": stack,
+        "userAgent": user_agent,
+        "url": url,
+        "environment": env,
+        "level": level,
+        "severity": severity,
+        "status_code": status_code,
+    })
+    if commit_sha:
+        clean_meta["commit_sha"] = commit_sha
+    if branch:
+        clean_meta["branch"] = branch
+    if release:
+        clean_meta["release"] = release
+
+    parsed_timestamp = None
+    try:
+        if data.timestamp:
+            parsed_timestamp = datetime.fromisoformat(data.timestamp.replace("Z", "+00:00"))
+    except Exception:
+        pass
+    now_ts = parsed_timestamp or datetime.now(timezone.utc)
+
+    fp = _compute_fingerprint(app.id, env, message, url, line)
+    existing = (
+        db.query(AppErrorLog)
+        .filter(
+            AppErrorLog.app_id == app.id,
+            AppErrorLog.environment == env,
+            AppErrorLog.fingerprint == fp,
+            or_(AppErrorLog.status == "open", AppErrorLog.status.is_(None)),
+        )
+        .first()
+    )
+
+    deduplicated = False
+    if existing:
+        existing.occurrence_count = (existing.occurrence_count or 1) + 1
+        existing.last_seen = now_ts
+        existing.timestamp = now_ts
+        if commit_sha:
+            existing.commit_sha = commit_sha
+        if branch:
+            existing.branch = branch
+        if release:
+            existing.release = release
+        if stack and not existing.stack_trace:
+            existing.stack_trace = stack
+        error_log = existing
+        deduplicated = True
+    else:
+        error_log = AppErrorLog(
+            app_id=app.id,
+            message=message,
+            stack_trace=stack,
+            url=url,
+            line=line,
+            column=col,
+            user_agent=user_agent,
+            environment=env,
+            level=level,
+            severity=severity,
+            status_code=status_code,
+            fingerprint=fp,
+            occurrence_count=1,
+            first_seen=now_ts,
+            last_seen=now_ts,
+            status="open",
+            commit_sha=commit_sha,
+            branch=branch,
+            release=release,
+            metadata_json=clean_meta,
+            timestamp=now_ts,
+        )
+        db.add(error_log)
+        db.flush()
+
+    created_bug_id = None
+    if data.auto_create_bug and not deduplicated:
+        bug = _auto_create_self_healing_bug(
+            db,
+            app,
+            message,
+            stack or f"File \"{url or 'app/handler.py'}\", line {line or 1}",
+            url,
+            severity,
+            environment=env,
+            source_error_id=error_log.id,
+        )
+        db.flush()
+        created_bug_id = bug.id
+
+    return error_log, deduplicated, created_bug_id
 
 
 class MetricsIngestRequest(BaseModel):
@@ -186,59 +419,67 @@ async def ingest_error(
 ):
     app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
     env = _resolve_environment(data.environment or _query_env(request), key_env)
+    _check_rate_limit(app.id, env, cost=1)
 
-    message = data.message or "Unknown Error"
-    url = data.url or ""
-    line = data.line or ""
-    col = data.column or ""
-    stack = data.stack or ""
-    user_agent = data.userAgent or ""
-
-    metadata = {"stack": stack, "userAgent": user_agent, "url": url, "environment": env}
-
-    parsed_timestamp = None
-    try:
-        if data.timestamp:
-            parsed_timestamp = datetime.fromisoformat(data.timestamp.replace("Z", "+00:00"))
-    except Exception:
-        pass
-
-    error_log = AppErrorLog(
-        app_id=app.id,
-        message=message,
-        stack_trace=stack,
-        url=url,
-        line=line,
-        column=col,
-        user_agent=user_agent,
-        environment=env,
-        metadata_json=metadata,
-        timestamp=parsed_timestamp or datetime.now(timezone.utc),
-    )
-    db.add(error_log)
-    db.flush()
-
-    created_bug_id = None
-    if data.auto_create_bug:
-        bug = _auto_create_self_healing_bug(
-            db,
-            app,
-            message,
-            stack or f"File \"{url or 'app/handler.py'}\", line {line or 1}",
-            url,
-            data.severity or "high",
-            environment=env,
-            source_error_id=error_log.id,
-        )
-        db.flush()
-        created_bug_id = bug.id
-
+    error_log, deduplicated, created_bug_id = _record_error_event(db, app, data, env)
     db.commit()
     return {
-        "message": "Error logged successfully",
+        "message": "Error deduplicated and updated" if deduplicated else "Error logged successfully",
         "log_id": error_log.id,
         "bug_id": created_bug_id,
         "environment": env,
+        "fingerprint": error_log.fingerprint,
+        "occurrence_count": error_log.occurrence_count or 1,
+        "deduplicated": deduplicated,
+        "level": error_log.level,
+        "severity": error_log.severity,
+        "status_code": error_log.status_code,
+    }
+
+
+@router.post("/api/ingest/errors/batch", status_code=status.HTTP_201_CREATED)
+@router.post("/api/ingest/batch", status_code=status.HTTP_201_CREATED)
+async def ingest_errors_batch(
+    batch: ErrorBatchIngestRequest,
+    request: Request,
+    x_nexvora_key: str = Header(None, alias="X-Nexvora-Key"),
+    db: Session = Depends(get_db),
+):
+    if not batch.errors:
+        raise HTTPException(status_code=400, detail="Batch 'errors' list cannot be empty")
+    if len(batch.errors) > 100:
+        raise HTTPException(status_code=400, detail="Maximum 100 errors allowed per batch")
+
+    app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
+    default_env = _resolve_environment(_query_env(request), key_env)
+    _check_rate_limit(app.id, default_env, cost=len(batch.errors))
+
+    results = []
+    created_count = 0
+    dedup_count = 0
+    for item in batch.errors:
+        env = _resolve_environment(item.environment or _query_env(request), key_env, default=default_env)
+        error_log, deduplicated, created_bug_id = _record_error_event(db, app, item, env)
+        if deduplicated:
+            dedup_count += 1
+        else:
+            created_count += 1
+        results.append({
+            "log_id": error_log.id,
+            "fingerprint": error_log.fingerprint,
+            "occurrence_count": error_log.occurrence_count or 1,
+            "deduplicated": deduplicated,
+            "bug_id": created_bug_id,
+            "environment": env,
+        })
+
+    db.commit()
+    return {
+        "message": "Batch ingested successfully",
+        "total_received": len(batch.errors),
+        "created": created_count,
+        "deduplicated": dedup_count,
+        "results": results,
     }
 
 

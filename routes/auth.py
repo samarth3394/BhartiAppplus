@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Request, Depends, HTTPException, status, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -57,7 +58,7 @@ async def register(data: RegisterRequest, response: Response, db: Session = Depe
 
     # Auto login (clear any stale app/workspace cookies from a previous session)
     access_token = create_access_token(data={"sub": str(user.id)})
-    response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*24*7, path="/")
+    response.set_cookie(key="access_token", value=access_token, httponly=True, samesite="lax", secure=bool(os.getenv("VERCEL") or os.getenv("PRODUCTION")), max_age=60*60*24*7, path="/")
     response.delete_cookie("current_app_id", path="/")
     response.delete_cookie("current_workspace_id", path="/")
     
@@ -73,7 +74,7 @@ async def login(data: LoginRequest, response: Response, db: Session = Depends(ge
     db.commit()
 
     access_token = create_access_token(data={"sub": str(user.id)})
-    response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*24*7, path="/")
+    response.set_cookie(key="access_token", value=access_token, httponly=True, samesite="lax", secure=bool(os.getenv("VERCEL") or os.getenv("PRODUCTION")), max_age=60*60*24*7, path="/")
     response.delete_cookie("current_app_id", path="/")
     response.delete_cookie("current_workspace_id", path="/")
     
@@ -162,6 +163,6 @@ async def accept_invite(data: AcceptInviteRequest, response: Response, db: Sessi
 
     # Auto login
     access_token = create_access_token(data={"sub": str(user.id)})
-    response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=60*24*7, path="/")
+    response.set_cookie(key="access_token", value=access_token, httponly=True, samesite="lax", secure=bool(os.getenv("VERCEL") or os.getenv("PRODUCTION")), max_age=60*60*24*7, path="/")
     
     return {"message": "Invite accepted and registered successfully", "user": user.to_dict()}

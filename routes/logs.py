@@ -30,6 +30,12 @@ async def get_logs(
     db: Session = Depends(get_db),
     user=Depends(get_current_user),
     environment: Optional[str] = None,
+    level: Optional[str] = None,
+    severity: Optional[str] = None,
+    status_code: Optional[int] = None,
+    status: Optional[str] = None,
+    branch: Optional[str] = None,
+    commit_sha: Optional[str] = None,
 ):
     app = _get_current_app(db, user, request.cookies.get('current_app_id'))
     if not app:
@@ -41,15 +47,52 @@ async def get_logs(
 
     if search:
         query = query.filter(AppErrorLog.message.ilike(f"%{search}%"))
+    if level and level.lower() != "all":
+        query = query.filter(AppErrorLog.level == level.strip().lower())
+    if severity and severity.lower() != "all":
+        query = query.filter(AppErrorLog.severity == severity.strip().lower())
+    if status_code is not None:
+        query = query.filter(AppErrorLog.status_code == status_code)
+    if status and status.lower() != "all":
+        query = query.filter(AppErrorLog.status == status.strip().lower())
+    if branch:
+        query = query.filter(AppErrorLog.branch == branch.strip())
+    if commit_sha:
+        query = query.filter(AppErrorLog.commit_sha == commit_sha.strip())
 
     total_count = query.count()
-    logs = query.order_by(desc(AppErrorLog.timestamp)).offset(offset).limit(limit).all()
+    logs = query.order_by(desc(AppErrorLog.last_seen), desc(AppErrorLog.timestamp)).offset(offset).limit(limit).all()
 
     return {
         "total": total_count,
         "environment": environment,
         "logs": [log.to_dict() for log in logs],
     }
+
+
+@router.patch("/api/logs/{log_id}/status")
+async def update_log_status(
+    log_id: str,
+    payload: dict,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    app = _get_current_app(db, user, request.cookies.get('current_app_id'))
+    if not app:
+        raise HTTPException(status_code=400, detail="No app selected")
+
+    new_status = str(payload.get("status", "")).strip().lower()
+    if new_status not in ("open", "resolved", "ignored"):
+        raise HTTPException(status_code=400, detail="Status must be 'open', 'resolved', or 'ignored'")
+
+    log = db.query(AppErrorLog).filter(AppErrorLog.id == log_id, AppErrorLog.app_id == app.id).first()
+    if not log:
+        raise HTTPException(status_code=404, detail="Log entry not found")
+
+    log.status = new_status
+    db.commit()
+    return {"message": "Status updated", "log": log.to_dict()}
 
 
 @router.get("/api/traces")

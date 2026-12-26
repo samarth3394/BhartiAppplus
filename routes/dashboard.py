@@ -51,6 +51,14 @@ def _get_current_app(db: Session, user: User, current_app_id: Optional[str] = No
     return app
 
 
+def require_app_id(db: Session, user: User, request: Optional[Request]) -> str:
+    cookie_app_id = request.cookies.get('current_app_id') if request else None
+    app = _get_current_app(db, user, cookie_app_id)
+    if not app:
+        raise HTTPException(status_code=400, detail="No app selected")
+    return app.id
+
+
 
 @router.get("/api/dashboard/stats")
 async def dashboard_stats(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
