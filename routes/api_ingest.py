@@ -15,8 +15,11 @@ from models import (
     App, Bug, BugStatusEnum, SeverityEnum,
     ServerMetric, AppErrorLog, OtelTraceSpan, OtelMetricPoint
 )
-from dependencies import get_db
+from dependencies import get_db, get_current_user
+from routes.dashboard import _get_current_app
 from services.sourcemap_resolver import resolve_stack_trace
+from services.log_stream import publish_log_event
+from services.billing_service import check_monthly_quota
 
 router = APIRouter(tags=["api_ingest"])
 
@@ -452,9 +455,14 @@ async def ingest_error(
     app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
     env = _resolve_environment(data.environment or _query_env(request), key_env)
     _check_rate_limit(app.id, env, cost=1)
+    check_monthly_quota(db, app, incoming_count=1)
 
     error_log, deduplicated, created_bug_id = _record_error_event(db, app, data, env)
     db.commit()
+    try:
+        publish_log_event(app.id, env, error_log.to_dict())
+    except Exception:
+        pass
     return {
         "message": "Error deduplicated and updated" if deduplicated else "Error logged successfully",
         "log_id": error_log.id,
@@ -485,8 +493,10 @@ async def ingest_errors_batch(
     app, key_env = _resolve_app_from_headers(request, db, x_nexvora_key)
     default_env = _resolve_environment(_query_env(request), key_env)
     _check_rate_limit(app.id, default_env, cost=len(batch.errors))
+    check_monthly_quota(db, app, incoming_count=len(batch.errors))
 
     results = []
+    created_logs = []
     created_count = 0
     dedup_count = 0
     for item in batch.errors:
@@ -496,6 +506,7 @@ async def ingest_errors_batch(
             dedup_count += 1
         else:
             created_count += 1
+        created_logs.append((env, error_log))
         results.append({
             "log_id": error_log.id,
             "fingerprint": error_log.fingerprint,
@@ -506,6 +517,11 @@ async def ingest_errors_batch(
         })
 
     db.commit()
+    for log_env, log_obj in created_logs:
+        try:
+            publish_log_event(app.id, log_env, log_obj.to_dict())
+        except Exception:
+            pass
     return {
         "message": "Batch ingested successfully",
         "total_received": len(batch.errors),
@@ -519,6 +535,46 @@ def _safe_segment(val: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", (val or "default").strip())[:120]
 
 
+def _save_sourcemap_file(app_id: str, data: SourceMapUploadRequest) -> dict[str, Any]:
+    safe_release = _safe_segment(data.release)
+    safe_file = _safe_segment(os.path.basename(data.filename))
+    if not safe_file.endswith(".map"):
+        safe_file = f"{safe_file}.map"
+    base_dir = os.path.join("sourcemaps", _safe_segment(app_id), safe_release)
+    os.makedirs(base_dir, exist_ok=True)
+    target = os.path.join(base_dir, safe_file)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(data.map_content)
+    return {
+        "message": "Source map uploaded",
+        "app_id": app_id,
+        "release": safe_release,
+        "filename": safe_file,
+        "size_bytes": len(data.map_content.encode("utf-8")),
+    }
+
+
+def _list_app_sourcemaps(app_id: str, release: Optional[str] = None) -> list[dict[str, Any]]:
+    app_dir = os.path.join("sourcemaps", _safe_segment(app_id))
+    if not os.path.isdir(app_dir):
+        return []
+    results = []
+    releases = [_safe_segment(release)] if release else sorted(os.listdir(app_dir))
+    for rel in releases:
+        rel_dir = os.path.join(app_dir, rel)
+        if not os.path.isdir(rel_dir):
+            continue
+        for fname in sorted(os.listdir(rel_dir)):
+            if fname.endswith(".map"):
+                fpath = os.path.join(rel_dir, fname)
+                results.append({
+                    "release": rel,
+                    "filename": fname,
+                    "size_bytes": os.path.getsize(fpath) if os.path.isfile(fpath) else 0,
+                })
+    return results
+
+
 @router.post("/api/ingest/sourcemaps", status_code=status.HTTP_201_CREATED)
 async def upload_sourcemap(
     data: SourceMapUploadRequest,
@@ -527,22 +583,7 @@ async def upload_sourcemap(
     db: Session = Depends(get_db),
 ):
     app, _ = _resolve_app_from_headers(request, db, x_nexvora_key)
-    safe_release = _safe_segment(data.release)
-    safe_file = _safe_segment(os.path.basename(data.filename))
-    if not safe_file.endswith(".map"):
-        safe_file = f"{safe_file}.map"
-    base_dir = os.path.join("sourcemaps", _safe_segment(app.id), safe_release)
-    os.makedirs(base_dir, exist_ok=True)
-    target = os.path.join(base_dir, safe_file)
-    with open(target, "w", encoding="utf-8") as f:
-        f.write(data.map_content)
-    return {
-        "message": "Source map uploaded",
-        "app_id": app.id,
-        "release": safe_release,
-        "filename": safe_file,
-        "size_bytes": len(data.map_content.encode("utf-8")),
-    }
+    return _save_sourcemap_file(app.id, data)
 
 
 @router.get("/api/ingest/sourcemaps")
@@ -553,19 +594,33 @@ async def list_sourcemaps(
     db: Session = Depends(get_db),
 ):
     app, _ = _resolve_app_from_headers(request, db, x_nexvora_key)
-    app_dir = os.path.join("sourcemaps", _safe_segment(app.id))
-    if not os.path.isdir(app_dir):
-        return {"sourcemaps": []}
-    results = []
-    releases = [_safe_segment(release)] if release else sorted(os.listdir(app_dir))
-    for rel in releases:
-        rel_dir = os.path.join(app_dir, rel)
-        if not os.path.isdir(rel_dir):
-            continue
-        for fname in sorted(os.listdir(rel_dir)):
-            if fname.endswith(".map"):
-                results.append({"release": rel, "filename": fname})
-    return {"sourcemaps": results}
+    return {"sourcemaps": _list_app_sourcemaps(app.id, release)}
+
+
+@router.post("/api/sourcemaps", status_code=status.HTTP_201_CREATED)
+async def upload_sourcemap_browser(
+    data: SourceMapUploadRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    app = _get_current_app(db, user, request.cookies.get("current_app_id"))
+    if not app:
+        raise HTTPException(status_code=400, detail="No app selected")
+    return _save_sourcemap_file(app.id, data)
+
+
+@router.get("/api/sourcemaps")
+async def list_sourcemaps_browser(
+    request: Request,
+    release: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    app = _get_current_app(db, user, request.cookies.get("current_app_id"))
+    if not app:
+        raise HTTPException(status_code=400, detail="No app selected")
+    return {"sourcemaps": _list_app_sourcemaps(app.id, release)}
 
 
 @router.options("/api/ingest/error", status_code=status.HTTP_204_NO_CONTENT)

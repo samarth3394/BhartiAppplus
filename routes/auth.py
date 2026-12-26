@@ -166,3 +166,64 @@ async def accept_invite(data: AcceptInviteRequest, response: Response, db: Sessi
     response.set_cookie(key="access_token", value=access_token, httponly=True, samesite="lax", secure=bool(os.getenv("VERCEL") or os.getenv("PRODUCTION")), max_age=60*60*24*7, path="/")
     
     return {"message": "Invite accepted and registered successfully", "user": user.to_dict()}
+
+
+# --- Forgot / Reset Password Flow ---
+
+import secrets
+import time
+from services.email_service import send_email
+
+_PASSWORD_RESET_TOKENS: dict[str, tuple[str, float]] = {}
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+@router.post("/api/auth/forgot-password")
+async def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email.lower()).first()
+    if not user:
+        # Always return generic success message to avoid account enumeration
+        return {"message": "If an account exists for that email, a reset link has been sent.", "email_sent": False}
+
+    token = secrets.token_urlsafe(32)
+    _PASSWORD_RESET_TOKENS[token] = (str(user.id), time.time() + 3600)
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
+    reset_link = f"{frontend_url}/reset-password?token={token}"
+    mail_result = send_email(
+        to_email=user.email,
+        subject="Reset your BREXAL password",
+        html_body=f"<p>Click to reset your BREXAL password (valid for 1 hour):</p><p><a href='{reset_link}'>{reset_link}</a></p>",
+        text_body=f"Reset your BREXAL password (valid 1 hour): {reset_link}",
+    )
+    return {
+        "message": "If an account exists for that email, a reset link has been sent.",
+        "email_sent": mail_result.get("sent", False),
+        "provider": mail_result.get("provider"),
+    }
+
+
+@router.post("/api/auth/reset-password")
+async def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+    if len(data.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    entry = _PASSWORD_RESET_TOKENS.pop(data.token, None)
+    if not entry:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    user_id, expires_at = entry
+    if time.time() > expires_at:
+        raise HTTPException(status_code=400, detail="Reset token has expired")
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.password_hash = get_password_hash(data.new_password)
+    db.commit()
+    return {"message": "Password reset successfully. You can now log in."}

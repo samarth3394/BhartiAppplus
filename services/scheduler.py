@@ -38,6 +38,19 @@ def init_scheduler(Session, check_interval_minutes=5):
         replace_existing=True,
     )
 
+    # Log retention cleanup — runs daily
+    from routes.logs import cleanup_expired_logs
+    scheduler.add_job(
+        func=cleanup_expired_logs,
+        trigger='interval',
+        hours=24,
+        args=[Session],
+        id='log_retention_cleanup',
+        name='Log Retention Cleanup',
+        replace_existing=True,
+        misfire_grace_time=300,
+    )
+
     scheduler.start()
     print(f"[OK] Scheduler started - uptime checks every {check_interval_minutes} minutes")
     return scheduler

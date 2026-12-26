@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Search, X, Copy, Check, Activity, Bug, Clock } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Search, X, Copy, Check, Activity, Bug, Clock, CheckCircle2, EyeOff, RotateCcw, Trash2 } from "lucide-react";
 import { getApiUrl } from "@/lib/api";
 
 type EnvMode = "development" | "production";
@@ -72,94 +72,176 @@ export default function LogsPage() {
   const [viewMode, setViewMode] = useState<"logs" | "traces" | "slow">("logs");
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [timeRange, setTimeRange] = useState<string>("all");
+  const [statusCodeFilter, setStatusCodeFilter] = useState<string>("all");
+  const [branchFilter, setBranchFilter] = useState<string>("");
+  const [serviceFilter, setServiceFilter] = useState<string>("");
+  const [isLive, setIsLive] = useState<boolean>(true);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [cleaningLogs, setCleaningLogs] = useState<boolean>(false);
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null);
   const [showRawStack, setShowRawStack] = useState(false);
   const [copied, setCopied] = useState(false);
   const [creatingBugId, setCreatingBugId] = useState<string | null>(null);
   const [bugNotice, setBugNotice] = useState<string>("");
 
+  const mapApiLog = useCallback(
+    (l: {
+      id: string;
+      message: string;
+      stack_trace?: string;
+      url?: string;
+      timestamp?: string;
+      first_seen?: string;
+      last_seen?: string;
+      environment?: string;
+      level?: string;
+      severity?: string;
+      status_code?: number | null;
+      occurrence_count?: number;
+      status?: string;
+      branch?: string | null;
+      commit_sha?: string | null;
+      release?: string | null;
+      metadata?: Record<string, unknown>;
+    }): LogEntry => {
+      const rawLevel = (l.level || "error").toLowerCase();
+      const level: "error" | "warn" | "info" =
+        rawLevel === "warn" || rawLevel === "warning"
+          ? "warn"
+          : rawLevel === "info" || rawLevel === "debug"
+          ? "info"
+          : "error";
+      const statusCode =
+        typeof l.status_code === "number"
+          ? l.status_code
+          : level === "info"
+          ? 200
+          : level === "warn"
+          ? 400
+          : 500;
+      return {
+        id: l.id,
+        level,
+        message: l.message,
+        stack: l.stack_trace || JSON.stringify(l.metadata || {}, null, 2),
+        url: l.url || "/api/ingest",
+        ip: String(l.metadata?.service || l.environment || environment),
+        timestamp: (l.last_seen || l.timestamp)
+          ? new Date(l.last_seen || l.timestamp || "").toLocaleString()
+          : "recent",
+        status_code: statusCode,
+        environment: l.environment || environment,
+        severity: l.severity || "high",
+        occurrence_count: l.occurrence_count || 1,
+        first_seen: l.first_seen,
+        last_seen: l.last_seen,
+        status: l.status || "open",
+        branch: l.branch || null,
+        commit_sha: l.commit_sha || null,
+        release: l.release || null,
+        resolved_stack: typeof l.metadata?.resolved_stack === "string" ? l.metadata.resolved_stack : null,
+      };
+    },
+    [environment]
+  );
+
+  const fetchTelemetry = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({ environment });
+      if (levelFilter !== "all") params.set("level", levelFilter);
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (timeRange !== "all") params.set("time_range", timeRange);
+      if (statusCodeFilter !== "all") params.set("status_code", statusCodeFilter);
+      if (branchFilter.trim()) params.set("branch", branchFilter.trim());
+      if (serviceFilter.trim()) params.set("service_name", serviceFilter.trim());
+
+      const [logsRes, tracesRes] = await Promise.all([
+        fetch(getApiUrl(`/api/logs?${params.toString()}`), { credentials: "include" }),
+        fetch(getApiUrl(`/api/traces?environment=${environment}`), { credentials: "include" }),
+      ]);
+      if (logsRes.ok) {
+        const d = await logsRes.json();
+        const rawLogs = Array.isArray(d.logs) ? d.logs : [];
+        const mapped: LogEntry[] = rawLogs.map(mapApiLog);
+        setLogs(mapped);
+        setSelectedLog((prev) => (prev ? mapped.find((m) => m.id === prev.id) || mapped[0] || null : mapped[0] || null));
+      }
+      if (tracesRes.ok) {
+        const t = await tracesRes.json();
+        setSpans(Array.isArray(t.spans) ? t.spans : []);
+      }
+    } catch {
+      // Keep fallback when unauthenticated
+    }
+  }, [environment, levelFilter, statusFilter, timeRange, statusCodeFilter, branchFilter, serviceFilter, mapApiLog]);
+
   useEffect(() => {
-    const fetchTelemetry = async () => {
+    fetchTelemetry();
+  }, [fetchTelemetry]);
+
+  // Real-time SSE Live Feed
+  useEffect(() => {
+    if (!isLive || viewMode !== "logs") return;
+    const es = new EventSource(getApiUrl(`/api/logs/stream?environment=${environment}`), {
+      withCredentials: true,
+    });
+    es.onmessage = (evt) => {
       try {
-        const [logsRes, tracesRes] = await Promise.all([
-          fetch(getApiUrl(`/api/logs?environment=${environment}`), { credentials: "include" }),
-          fetch(getApiUrl(`/api/traces?environment=${environment}`), { credentials: "include" }),
-        ]);
-        if (logsRes.ok) {
-          const d = await logsRes.json();
-          const rawLogs = Array.isArray(d.logs) ? d.logs : [];
-          const mapped: LogEntry[] = rawLogs.map(
-            (l: {
-              id: string;
-              message: string;
-              stack_trace?: string;
-              url?: string;
-              timestamp?: string;
-              first_seen?: string;
-              last_seen?: string;
-              environment?: string;
-              level?: string;
-              severity?: string;
-              status_code?: number | null;
-              occurrence_count?: number;
-              status?: string;
-              branch?: string | null;
-              commit_sha?: string | null;
-              release?: string | null;
-              metadata?: Record<string, unknown>;
-            }) => {
-              const rawLevel = (l.level || "error").toLowerCase();
-              const level: "error" | "warn" | "info" =
-                rawLevel === "warn" || rawLevel === "warning"
-                  ? "warn"
-                  : rawLevel === "info" || rawLevel === "debug"
-                  ? "info"
-                  : "error";
-              const statusCode =
-                typeof l.status_code === "number"
-                  ? l.status_code
-                  : level === "info"
-                  ? 200
-                  : level === "warn"
-                  ? 400
-                  : 500;
-              return {
-                id: l.id,
-                level,
-                message: l.message,
-                stack: l.stack_trace || JSON.stringify(l.metadata || {}, null, 2),
-                url: l.url || "/api/ingest",
-                ip: String(l.metadata?.service || l.environment || environment),
-                timestamp: (l.last_seen || l.timestamp)
-                  ? new Date(l.last_seen || l.timestamp || "").toLocaleString()
-                  : "recent",
-                status_code: statusCode,
-                environment: l.environment || environment,
-                severity: l.severity || "high",
-                occurrence_count: l.occurrence_count || 1,
-                first_seen: l.first_seen,
-                last_seen: l.last_seen,
-                status: l.status || "open",
-                branch: l.branch || null,
-                commit_sha: l.commit_sha || null,
-                release: l.release || null,
-                resolved_stack: typeof l.metadata?.resolved_stack === "string" ? l.metadata.resolved_stack : null,
-              };
-            }
-          );
-          setLogs(mapped);
-          setSelectedLog(mapped[0] || null);
-        }
-        if (tracesRes.ok) {
-          const t = await tracesRes.json();
-          setSpans(Array.isArray(t.spans) ? t.spans : []);
+        const data = JSON.parse(evt.data);
+        if (data?.type === "log" && data.log) {
+          const incoming = mapApiLog(data.log);
+          setLogs((prev) => {
+            const without = prev.filter((item) => item.id !== incoming.id);
+            return [incoming, ...without];
+          });
+          setSelectedLog((prev) => (prev?.id === incoming.id ? incoming : prev));
         }
       } catch {
-        // Keep fallback when unauthenticated
+        // Ignore heartbeat/malformed chunks
       }
     };
-    fetchTelemetry();
-  }, [environment]);
+    return () => es.close();
+  }, [environment, isLive, viewMode, mapApiLog]);
+
+  const handleStatusUpdate = async (logId: string, newStatus: "open" | "resolved" | "ignored") => {
+    setUpdatingStatusId(logId);
+    try {
+      const res = await fetch(getApiUrl(`/api/logs/${logId}/status`), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        setLogs((prev) => prev.map((l) => (l.id === logId ? { ...l, status: newStatus } : l)));
+        setSelectedLog((prev) => (prev?.id === logId ? { ...prev, status: newStatus } : prev));
+        setBugNotice(`Error marked as ${newStatus}.`);
+        setTimeout(() => setBugNotice(""), 3000);
+      }
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
+
+  const handleRetentionCleanup = async () => {
+    setCleaningLogs(true);
+    try {
+      const res = await fetch(getApiUrl("/api/logs/cleanup?dev_days=14&prod_days=30"), {
+        method: "POST",
+        credentials: "include",
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setBugNotice(`Retention cleanup done: removed ${d.deleted_dev || 0} dev & ${d.deleted_prod || 0} prod old logs.`);
+        setTimeout(() => setBugNotice(""), 4000);
+        fetchTelemetry();
+      }
+    } finally {
+      setCleaningLogs(false);
+    }
+  };
 
   const slowSpans = spans.filter((sp) => sp.duration_ms >= 250 || sp.status_code === 2);
 
@@ -369,6 +451,72 @@ export default function LogsPage() {
         </div>
       </div>
 
+      {/* Advanced Filters Row */}
+      {viewMode === "logs" && (
+        <div className="flex flex-wrap items-center gap-2 mb-4 shrink-0 text-xs">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-1.5 font-semibold outline-none cursor-pointer"
+          >
+            <option value="all">Status: All</option>
+            <option value="open">Unresolved (Open)</option>
+            <option value="resolved">Resolved</option>
+            <option value="ignored">Ignored</option>
+          </select>
+
+          <select
+            value={timeRange}
+            onChange={(e) => setTimeRange(e.target.value)}
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-1.5 font-semibold outline-none cursor-pointer"
+          >
+            <option value="all">Time: All</option>
+            <option value="1h">Last 1h</option>
+            <option value="24h">Last 24h</option>
+            <option value="7d">Last 7d</option>
+            <option value="30d">Last 30d</option>
+          </select>
+
+          <select
+            value={statusCodeFilter}
+            onChange={(e) => setStatusCodeFilter(e.target.value)}
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-1.5 font-semibold outline-none cursor-pointer"
+          >
+            <option value="all">Code: All</option>
+            <option value="500">500</option>
+            <option value="400">400</option>
+            <option value="200">200</option>
+          </select>
+
+          <input
+            type="text"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            placeholder="Branch (e.g. main)"
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-1.5 font-mono text-[11.5px] w-36 outline-none"
+          />
+
+          <input
+            type="text"
+            value={serviceFilter}
+            onChange={(e) => setServiceFilter(e.target.value)}
+            placeholder="Service / Route..."
+            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-1.5 font-mono text-[11.5px] w-40 outline-none"
+          />
+
+          <button
+            type="button"
+            onClick={handleRetentionCleanup}
+            disabled={cleaningLogs}
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-50 text-[#425466] hover:text-[#0A2540] font-bold cursor-pointer disabled:opacity-50"
+            title="Delete dev logs older than 14 days and prod logs older than 30 days"
+          >
+            <Trash2 size={12} />
+            {cleaningLogs ? "Cleaning..." : "Clean Old Logs"}
+          </button>
+        </div>
+      )}
+
       {/* Views */}
       {viewMode === "traces" || viewMode === "slow" ? (
         <div className="flex-1 bg-white border border-slate-200/80 rounded-2xl overflow-auto shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
@@ -436,10 +584,17 @@ export default function LogsPage() {
               <span>
                 {environment} Events ({filteredLogs.length})
               </span>
-              <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Live Feed
-              </span>
+              <button
+                type="button"
+                onClick={() => setIsLive((v) => !v)}
+                className={`flex items-center gap-1.5 font-semibold cursor-pointer ${
+                  isLive ? "text-emerald-600" : "text-slate-400"
+                }`}
+                title="Toggle real-time SSE stream"
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-slate-300"}`}></span>
+                {isLive ? "Live Feed (SSE)" : "Stream Paused"}
+              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
@@ -523,7 +678,37 @@ export default function LogsPage() {
                   <h3 className="font-bold text-[14px] text-[#0A2540]">Event Details &amp; Stacktrace</h3>
                   <span className="text-[11px] font-mono text-[#425466]">{selectedLog.id}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {selectedLog.status !== "resolved" && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusUpdate(selectedLog.id, "resolved")}
+                      disabled={updatingStatusId === selectedLog.id}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle2 size={12} /> Resolve
+                    </button>
+                  )}
+                  {selectedLog.status !== "ignored" && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusUpdate(selectedLog.id, "ignored")}
+                      disabled={updatingStatusId === selectedLog.id}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      <EyeOff size={12} /> Ignore
+                    </button>
+                  )}
+                  {selectedLog.status && selectedLog.status !== "open" && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusUpdate(selectedLog.id, "open")}
+                      disabled={updatingStatusId === selectedLog.id}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      <RotateCcw size={12} /> Reopen
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleCreateBug(selectedLog)}

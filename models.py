@@ -942,7 +942,7 @@ def init_db(db_uri):
             "max_overflow": 10,
         })
         connect_args = {
-            "connect_timeout": 10,
+            "connect_timeout": 25,
             "keepalives": 1,
             "keepalives_idle": 30,
             "keepalives_interval": 10,

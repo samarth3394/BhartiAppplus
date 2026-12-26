@@ -454,3 +454,142 @@ async def export_data(request: Request, user: User = Depends(get_current_user), 
         media_type="application/json",
         headers={"Content-Disposition": f"attachment; filename=nexvora_export_{app.name}.json"}
     )
+
+
+# ─── API Key Management (Regenerate / Revoke) ──────────────────────────────
+
+import secrets
+from sqlalchemy.orm.attributes import flag_modified
+from services.billing_service import PLANS, get_app_usage
+
+
+class ApiKeyEnvRequest(BaseModel):
+    environment: str = "development"
+
+
+@router.post("/api/settings/api-keys/regenerate")
+async def regenerate_api_key(
+    data: ApiKeyEnvRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    app_id = require_app_id(db, user, request)
+    check_app_role(db, user, app_id, [RoleEnum.admin])
+    app = db.query(App).filter(App.id == app_id).first()
+    if not app:
+        raise HTTPException(status_code=404, detail="App not found")
+
+    env = data.environment.strip().lower()
+    if env == "development":
+        new_key = "nv_dev_" + secrets.token_hex(12)
+        app.dev_api_key = new_key
+    elif env == "production":
+        new_key = "nv_prod_" + secrets.token_hex(12)
+        app.prod_api_key = new_key
+        app.client_key = new_key
+    else:
+        raise HTTPException(status_code=400, detail="environment must be 'development' or 'production'")
+
+    db.commit()
+    return {"message": f"{env.capitalize()} API key regenerated", "environment": env, "api_key": new_key}
+
+
+@router.post("/api/settings/api-keys/revoke")
+async def revoke_api_key(
+    data: ApiKeyEnvRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    app_id = require_app_id(db, user, request)
+    check_app_role(db, user, app_id, [RoleEnum.admin])
+    app = db.query(App).filter(App.id == app_id).first()
+    if not app:
+        raise HTTPException(status_code=404, detail="App not found")
+
+    env = data.environment.strip().lower()
+    if env == "development":
+        app.dev_api_key = None
+    elif env == "production":
+        app.prod_api_key = None
+    else:
+        raise HTTPException(status_code=400, detail="environment must be 'development' or 'production'")
+
+    db.commit()
+    return {"message": f"{env.capitalize()} API key revoked", "environment": env, "api_key": None}
+
+
+# ─── Usage Quotas & Billing ───────────────────────────────────────────────
+
+class BillingPlanRequest(BaseModel):
+    plan_id: str
+    provider: Optional[str] = "razorpay"
+
+
+@router.get("/api/billing/usage")
+async def billing_usage(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    app_id = require_app_id(db, user, request)
+    app = db.query(App).filter(App.id == app_id).first()
+    if not app:
+        raise HTTPException(status_code=404, detail="App not found")
+    return get_app_usage(db, app)
+
+
+@router.post("/api/billing/plan")
+async def update_billing_plan(
+    data: BillingPlanRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    app_id = require_app_id(db, user, request)
+    check_app_role(db, user, app_id, [RoleEnum.admin])
+    app = db.query(App).filter(App.id == app_id).first()
+    if not app:
+        raise HTTPException(status_code=404, detail="App not found")
+
+    plan_id = data.plan_id.strip().lower()
+    if plan_id not in PLANS:
+        raise HTTPException(status_code=400, detail=f"Invalid plan. Choose one of: {', '.join(PLANS.keys())}")
+
+    settings = dict(app.settings or {})
+    settings["billing_plan"] = plan_id
+    app.settings = settings
+    flag_modified(app, "settings")
+    db.commit()
+    return {"message": f"Plan updated to {PLANS[plan_id]['name']}", "usage": get_app_usage(db, app)}
+
+
+@router.post("/api/billing/checkout")
+async def create_billing_checkout(
+    data: BillingPlanRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    app_id = require_app_id(db, user, request)
+    check_app_role(db, user, app_id, [RoleEnum.admin])
+    plan_id = data.plan_id.strip().lower()
+    if plan_id not in PLANS:
+        raise HTTPException(status_code=400, detail="Invalid plan_id")
+
+    provider = (data.provider or "razorpay").strip().lower()
+    has_stripe = bool(os.getenv("STRIPE_SECRET_KEY"))
+    has_razorpay = bool(os.getenv("RAZORPAY_KEY_ID") and os.getenv("RAZORPAY_KEY_SECRET"))
+    configured = has_stripe if provider == "stripe" else has_razorpay
+
+    return {
+        "configured": configured,
+        "provider": provider,
+        "plan": PLANS[plan_id],
+        "message": (
+            f"{provider.title()} checkout is configured and ready."
+            if configured
+            else f"Add {'STRIPE_SECRET_KEY' if provider == 'stripe' else 'RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET'} to .env to enable live checkout."
+        ),
+    }

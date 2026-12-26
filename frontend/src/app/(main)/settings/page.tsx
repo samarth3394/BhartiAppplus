@@ -15,6 +15,8 @@ import {
   Globe,
   Terminal,
   Radio,
+  Upload,
+  FileCode2,
 } from "lucide-react";
 import { getApiUrl } from "@/lib/api";
 
@@ -106,6 +108,12 @@ export default function SettingsPage() {
   const [snippets, setSnippets] = useState<SdkSnippets>(DEFAULT_SNIPPETS);
   const [activeSnippetTab, setActiveSnippetTab] = useState<keyof SdkSnippets>("nexvora_agent_py");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  // Source Maps State
+  const [sourcemaps, setSourcemaps] = useState<{ release: string; filename: string; size_bytes?: number }[]>([]);
+  const [smRelease, setSmRelease] = useState("1.0.0");
+  const [smFile, setSmFile] = useState<File | null>(null);
+  const [uploadingMap, setUploadingMap] = useState(false);
 
   // Profile State
   const [profile, setProfile] = useState({
@@ -205,6 +213,13 @@ export default function SettingsPage() {
                 setSnippets(snipData.snippets);
               }
             }
+            const smRes = await fetch(getApiUrl("/api/sourcemaps"), { credentials: "include" });
+            if (smRes.ok) {
+              const smData = await smRes.json();
+              if (Array.isArray(smData?.sourcemaps)) {
+                setSourcemaps(smData.sourcemaps);
+              }
+            }
           }
         }
       } catch {
@@ -218,7 +233,46 @@ export default function SettingsPage() {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedField(label);
-      setTimeout(() => setCopiedField(null), 2000);
+      setTimeout(() => setCopiedField(null), 1800);
+    }
+  };
+
+  const handleUploadSourcemap = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!smFile) {
+      setErrorMessage("Please select a .map file first.");
+      return;
+    }
+    setUploadingMap(true);
+    setErrorMessage("");
+    setStatusMessage("");
+    try {
+      const mapContent = await smFile.text();
+      const res = await fetch(getApiUrl("/api/sourcemaps"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          release: smRelease.trim() || "latest",
+          filename: smFile.name,
+          map_content: mapContent,
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.detail || "Failed to upload source map");
+      }
+      const listRes = await fetch(getApiUrl("/api/sourcemaps"), { credentials: "include" });
+      if (listRes.ok) {
+        const smData = await listRes.json();
+        setSourcemaps(Array.isArray(smData?.sourcemaps) ? smData.sourcemaps : []);
+      }
+      setSmFile(null);
+      setStatusMessage(`Uploaded ${smFile.name} for release ${smRelease.trim() || "latest"}!`);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to upload source map");
+    } finally {
+      setUploadingMap(false);
     }
   };
 
@@ -650,6 +704,64 @@ export default function SettingsPage() {
                     />
                   </div>
                 )}
+
+                <div className="pt-5 border-t border-slate-100">
+                  <h3 className="text-[14.5px] font-bold text-[#0A2540] mb-1 flex items-center gap-1.5">
+                    <FileCode2 size={15} className="text-[#111214]" /> JS/TS Source Maps
+                  </h3>
+                  <p className="text-[12.5px] text-[#425466] mb-3.5">
+                    Upload <code className="px-1 py-0.5 bg-slate-100 rounded font-mono text-[11px]">.map</code> files so minified stack traces automatically resolve to original TypeScript/React files and line numbers.
+                  </p>
+                  <form onSubmit={handleUploadSourcemap} className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end mb-4">
+                    <div className="sm:w-36">
+                      <label className="block text-[10.5px] font-bold text-[#425466] uppercase mb-1">Release</label>
+                      <input
+                        type="text"
+                        value={smRelease}
+                        onChange={(e) => setSmRelease(e.target.value)}
+                        placeholder="1.0.0"
+                        className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2 px-3 text-xs font-mono font-bold"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-[10.5px] font-bold text-[#425466] uppercase mb-1">.map File</label>
+                      <input
+                        type="file"
+                        accept=".map,.json"
+                        onChange={(e) => setSmFile(e.target.files?.[0] || null)}
+                        className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-1.5 px-3 text-xs font-mono file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#111214] file:text-white cursor-pointer"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={uploadingMap || !smFile}
+                      className="px-4 py-2.5 bg-[#111214] hover:bg-slate-800 text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      <Upload size={13} />
+                      {uploadingMap ? "Uploading..." : "Upload .map"}
+                    </button>
+                  </form>
+
+                  {sourcemaps.length > 0 ? (
+                    <div className="border border-slate-200/80 rounded-xl divide-y divide-slate-100 bg-[#FAFBFD]">
+                      {sourcemaps.map((sm) => (
+                        <div key={`${sm.release}-${sm.filename}`} className="px-3.5 py-2 flex items-center justify-between text-xs font-mono">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
+                              {sm.release}
+                            </span>
+                            <span className="text-[#0A2540] font-semibold truncate">{sm.filename}</span>
+                          </div>
+                          <span className="text-[11px] text-slate-500 shrink-0">
+                            {sm.size_bytes ? `${(sm.size_bytes / 1024).toFixed(1)} KB` : "uploaded"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11.5px] font-mono text-slate-400">No source maps uploaded for this app yet.</p>
+                  )}
+                </div>
 
                 <div className="pt-5 border-t border-slate-100">
                   <h3 className="text-[14.5px] font-bold text-[#0A2540] mb-1">Data Portability</h3>
