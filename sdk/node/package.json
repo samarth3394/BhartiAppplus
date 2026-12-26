@@ -1,0 +1,8 @@
+{
+  "name": "@brexal/node",
+  "version": "0.1.0",
+  "description": "BREXAL Node.js & TypeScript SDK with batching, retries, breadcrumbs, Express middleware, and source-map uploads.",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "license": "MIT"
+}

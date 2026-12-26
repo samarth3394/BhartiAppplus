@@ -36,7 +36,19 @@ class ErrorIngestRequest(BaseModel):
     commit_sha: Optional[str] = None
     branch: Optional[str] = None
     release: Optional[str] = None
+    http_method: Optional[str] = None
+    route: Optional[str] = None
+    user_id: Optional[str] = None
+    user_email: Optional[str] = None
+    db_query: Optional[str] = None
+    breadcrumbs: Optional[list[dict[str, Any]]] = None
     metadata: Optional[dict[str, Any]] = None
+
+
+class SourceMapUploadRequest(BaseModel):
+    release: str = "default"
+    filename: str
+    map_content: str
 
 
 class ErrorBatchIngestRequest(BaseModel):
@@ -180,6 +192,18 @@ def _record_error_event(
         clean_meta["branch"] = branch
     if release:
         clean_meta["release"] = release
+    if data.http_method:
+        clean_meta["http_method"] = str(data.http_method).upper()[:12]
+    if data.route:
+        clean_meta["route"] = _scrub_text(data.route)[:300]
+    if data.user_id:
+        clean_meta["user_id"] = str(data.user_id)[:120]
+    if data.user_email:
+        clean_meta["user_email"] = _scrub_text(data.user_email)[:200]
+    if data.db_query:
+        clean_meta["db_query"] = _scrub_text(data.db_query)[:1000]
+    if data.breadcrumbs:
+        clean_meta["breadcrumbs"] = _scrub_secrets(data.breadcrumbs[-50:])
 
     parsed_timestamp = None
     try:
@@ -481,6 +505,59 @@ async def ingest_errors_batch(
         "deduplicated": dedup_count,
         "results": results,
     }
+
+
+def _safe_segment(val: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]", "_", (val or "default").strip())[:120]
+
+
+@router.post("/api/ingest/sourcemaps", status_code=status.HTTP_201_CREATED)
+async def upload_sourcemap(
+    data: SourceMapUploadRequest,
+    request: Request,
+    x_nexvora_key: str = Header(None, alias="X-Nexvora-Key"),
+    db: Session = Depends(get_db),
+):
+    app, _ = _resolve_app_from_headers(request, db, x_nexvora_key)
+    safe_release = _safe_segment(data.release)
+    safe_file = _safe_segment(os.path.basename(data.filename))
+    if not safe_file.endswith(".map"):
+        safe_file = f"{safe_file}.map"
+    base_dir = os.path.join("sourcemaps", _safe_segment(app.id), safe_release)
+    os.makedirs(base_dir, exist_ok=True)
+    target = os.path.join(base_dir, safe_file)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(data.map_content)
+    return {
+        "message": "Source map uploaded",
+        "app_id": app.id,
+        "release": safe_release,
+        "filename": safe_file,
+        "size_bytes": len(data.map_content.encode("utf-8")),
+    }
+
+
+@router.get("/api/ingest/sourcemaps")
+async def list_sourcemaps(
+    request: Request,
+    release: Optional[str] = None,
+    x_nexvora_key: str = Header(None, alias="X-Nexvora-Key"),
+    db: Session = Depends(get_db),
+):
+    app, _ = _resolve_app_from_headers(request, db, x_nexvora_key)
+    app_dir = os.path.join("sourcemaps", _safe_segment(app.id))
+    if not os.path.isdir(app_dir):
+        return {"sourcemaps": []}
+    results = []
+    releases = [_safe_segment(release)] if release else sorted(os.listdir(app_dir))
+    for rel in releases:
+        rel_dir = os.path.join(app_dir, rel)
+        if not os.path.isdir(rel_dir):
+            continue
+        for fname in sorted(os.listdir(rel_dir)):
+            if fname.endswith(".map"):
+                results.append({"release": rel, "filename": fname})
+    return {"sourcemaps": results}
 
 
 @router.options("/api/ingest/error", status_code=status.HTTP_204_NO_CONTENT)

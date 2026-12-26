@@ -33,36 +33,48 @@ export default function AgentConnectGuide({
   };
 
   const installCmd = `pip install requests psutil`;
-  const runAgentCmd = `python agent/nexvora_agent.py --endpoint ${apiBase}/api/ingest/metrics --key ${activeKey} --env ${env}`;
+  const runAgentCmd = `python agent/nexvora_agent.py --endpoint ${apiBase}/api/ingest/metrics --key ${activeKey} --env ${env} --watch-port 8000 --watch-process uvicorn --log-file ./app.log`;
 
-  const pythonMiddleware = `import requests
+  const pythonMiddleware = `# Install local package (run from repo root)
+pip install ./sdk/python
 
-def report_error_to_brexal(error_message: str, path: str = "/"):
-    requests.post(
-        "${apiBase}/api/ingest/error",
-        headers={"X-Nexvora-Key": "${activeKey}"},
-        json={
-            "level": "ERROR",
-            "message": error_message,
-            "url": path,
-            "environment": "${env}"
-        },
-        timeout=3,
-    )`;
+import brexal
+from fastapi import FastAPI
 
-  const nodeMiddleware = `await fetch("${apiBase}/api/ingest/error", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "X-Nexvora-Key": "${activeKey}",
-  },
-  body: JSON.stringify({
-    level: "ERROR",
-    message: err.message,
-    url: req.url,
-    environment: "${env}",
-  }),
-});`;
+brexal.init(
+    api_key="${activeKey}",
+    endpoint="${apiBase}",
+    environment="${env}",
+    release="1.0.0",
+)
+
+app = FastAPI()
+app.add_middleware(brexal.BrexalMiddleware)
+
+# Optional: breadcrumbs & manual capture
+brexal.add_breadcrumb("db", "Fetched user profile", {"table": "users"})
+# brexal.capture_exception(err)`;
+
+  const nodeMiddleware = `# Install local package (run from repo root)
+npm install ./sdk/node
+
+const brexal = require("@brexal/node");
+const express = require("express");
+
+brexal.init({
+  apiKey: "${activeKey}",
+  endpoint: "${apiBase}",
+  environment: "${env}",
+  release: "1.0.0",
+});
+
+const app = express();
+app.use(brexal.expressRequestMiddleware());
+// ... your routes ...
+app.use(brexal.expressErrorHandler());
+
+// Optional: upload JS/TS source map for release
+// await brexal.uploadSourceMap({ release: "1.0.0", filename: "app.js.map", mapContent });`;
 
   const otlpEnv = `OTEL_EXPORTER_OTLP_ENDPOINT=${apiBase}
 OTEL_EXPORTER_OTLP_HEADERS=X-Nexvora-Key=${activeKey}
