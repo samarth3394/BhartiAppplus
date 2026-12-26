@@ -16,6 +16,7 @@ from models import (
     ServerMetric, AppErrorLog, OtelTraceSpan, OtelMetricPoint
 )
 from dependencies import get_db
+from services.sourcemap_resolver import resolve_stack_trace
 
 router = APIRouter(tags=["api_ingest"])
 
@@ -204,6 +205,13 @@ def _record_error_event(
         clean_meta["db_query"] = _scrub_text(data.db_query)[:1000]
     if data.breadcrumbs:
         clean_meta["breadcrumbs"] = _scrub_secrets(data.breadcrumbs[-50:])
+
+    # Automatically de-minify JS/TS stack traces if matching source maps exist
+    if stack:
+        resolved_stack, resolved_frames = resolve_stack_trace(app.id, release, stack)
+        if resolved_stack:
+            clean_meta["resolved_stack"] = resolved_stack
+            clean_meta["resolved_frames"] = resolved_frames
 
     parsed_timestamp = None
     try:

@@ -24,6 +24,7 @@ type LogEntry = {
   branch?: string | null;
   commit_sha?: string | null;
   release?: string | null;
+  resolved_stack?: string | null;
 };
 
 const DEFAULT_LOGS: LogEntry[] = [
@@ -72,6 +73,7 @@ export default function LogsPage() {
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("all");
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null);
+  const [showRawStack, setShowRawStack] = useState(false);
   const [copied, setCopied] = useState(false);
   const [creatingBugId, setCreatingBugId] = useState<string | null>(null);
   const [bugNotice, setBugNotice] = useState<string>("");
@@ -141,6 +143,7 @@ export default function LogsPage() {
                 branch: l.branch || null,
                 commit_sha: l.commit_sha || null,
                 release: l.release || null,
+                resolved_stack: typeof l.metadata?.resolved_stack === "string" ? l.metadata.resolved_stack : null,
               };
             }
           );
@@ -562,10 +565,34 @@ export default function LogsPage() {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider block">
-                      Stacktrace &amp; Debug Output
-                    </span>
+                  <div className="flex items-center justify-between mb-1.5 gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider block">
+                        Stacktrace &amp; Debug Output
+                      </span>
+                      {selectedLog.resolved_stack && (
+                        <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => setShowRawStack(false)}
+                            className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                              !showRawStack ? "bg-white text-emerald-700 shadow-2xs" : "text-slate-600"
+                            }`}
+                          >
+                            Original (Source-Mapped)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowRawStack(true)}
+                            className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                              showRawStack ? "bg-white text-[#0A2540] shadow-2xs" : "text-slate-600"
+                            }`}
+                          >
+                            Raw Minified
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     <button
                       onClick={copyStack}
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111214] hover:underline cursor-pointer"
@@ -575,7 +602,9 @@ export default function LogsPage() {
                     </button>
                   </div>
                   <pre className="bg-[#0A2540] text-emerald-400 p-4 rounded-xl font-mono text-[11.5px] overflow-x-auto leading-relaxed border border-slate-800">
-                    {selectedLog.stack}
+                    {selectedLog.resolved_stack && !showRawStack
+                      ? selectedLog.resolved_stack
+                      : selectedLog.stack}
                   </pre>
                 </div>
 
