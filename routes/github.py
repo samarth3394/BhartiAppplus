@@ -309,7 +309,7 @@ async def github_oauth_start(request: Request):
 
 
 @router.get("/api/github/oauth/callback")
-async def github_oauth_callback(code: str, response: Response):
+async def github_oauth_callback(request: Request, code: str, response: Response):
     client_id = os.environ.get("GITHUB_CLIENT_ID")
     client_secret = os.environ.get("GITHUB_CLIENT_SECRET")
     if not client_id or not client_secret:
@@ -330,9 +330,21 @@ async def github_oauth_callback(code: str, response: Response):
     if not access_token:
         raise HTTPException(status_code=400, detail="Failed to obtain GitHub access token")
 
-    frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:3000")
+    frontend_url = (
+        os.environ.get("FRONTEND_URL")
+        or request.headers.get("origin")
+        or str(request.base_url).rstrip("/").replace(":5000", ":3000")
+    ).rstrip("/")
     redirect = RedirectResponse(f"{frontend_url}/onboarding?step=2&github_connected=1")
-    redirect.set_cookie(key="github_token", value=access_token, httponly=True, max_age=60 * 60 * 24 * 7, path="/")
+    redirect.set_cookie(
+        key="github_token",
+        value=encrypt_secret(access_token) or "",
+        httponly=True,
+        samesite="lax",
+        secure=bool(os.environ.get("VERCEL") or os.environ.get("PRODUCTION")),
+        max_age=60 * 60 * 24 * 7,
+        path="/",
+    )
     return redirect
 
 
@@ -343,7 +355,8 @@ async def list_github_repos(
     token: Optional[str] = None,
 ):
     """Fetch repositories from GitHub via OAuth token cookie, provided token, or public username."""
-    auth_token = token or request.cookies.get("github_token")
+    cookie_token = decrypt_secret(request.cookies.get("github_token"))
+    auth_token = token or cookie_token
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "BREXAL-App"}
     if auth_token:
         headers["Authorization"] = f"Bearer {auth_token}"

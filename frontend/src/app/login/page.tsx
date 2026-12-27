@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +15,25 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const err = new URLSearchParams(window.location.search).get("error");
+    if (!err) return;
+    const map: Record<string, string> = {
+      google_oauth_not_configured: "Google login needs GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env.",
+      github_oauth_not_configured: "GitHub login needs GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET in .env.",
+      google_auth_cancelled: "Google sign-in was cancelled.",
+      github_auth_cancelled: "GitHub sign-in was cancelled.",
+      google_oauth_failed: "Google sign-in failed. Please try again.",
+      github_oauth_failed: "GitHub sign-in failed. Please try again.",
+      google_token_failed: "Could not verify Google token.",
+      github_token_failed: "Could not verify GitHub token.",
+      google_email_missing: "No email address returned by Google.",
+      github_email_missing: "No verified email address returned by GitHub.",
+    };
+    setError(map[err] || "OAuth sign-in failed. Please try again.");
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +51,7 @@ export default function Login() {
       const data = await res.json();
 
       if (res.ok) {
-        router.push("/dashboard");
+        router.push(data.has_app === false ? "/onboarding" : "/dashboard");
       } else {
         setError(data.error || data.detail || "Login failed. Please check your credentials.");
       }
@@ -100,6 +119,12 @@ export default function Login() {
             </button>
           </div>
 
+          <div className="flex justify-end">
+            <Link href="/forgot-password" className="text-xs font-semibold text-slate-500 hover:text-[#111214] hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
@@ -128,7 +153,9 @@ export default function Login() {
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => {
+              window.location.href = getApiUrl("/api/auth/oauth/google/start");
+            }}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs font-semibold text-slate-700 cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -142,7 +169,9 @@ export default function Login() {
 
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => {
+              window.location.href = getApiUrl("/api/auth/oauth/github/start");
+            }}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs font-semibold text-slate-700 cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">

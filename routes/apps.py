@@ -117,6 +117,26 @@ async def create_app(data: AppCreateRequest, request: Request, response: Respons
     else:
         check_workspace_role(db, user, workspace_id, [RoleEnum.admin, RoleEnum.project_manager])
 
+    # Enforce SaaS plan max_apps quota
+    from services.billing_service import PLANS
+    if workspace_id:
+        existing_apps = db.query(App).filter(App.workspace_id == workspace_id).all()
+    else:
+        existing_apps = db.query(App).filter(App.owner_id == user.id, App.workspace_id.is_(None)).all()
+
+    max_allowed = PLANS["free"]["max_apps"]
+    for existing in existing_apps:
+        s = existing.settings if isinstance(existing.settings, dict) else {}
+        pid = str(s.get("billing_plan") or "free").strip().lower()
+        if pid in PLANS:
+            max_allowed = max(max_allowed, int(PLANS[pid]["max_apps"]))
+
+    if len(existing_apps) >= max_allowed:
+        raise HTTPException(
+            status_code=402,
+            detail=f"App limit reached ({len(existing_apps)}/{max_allowed}) for your current plan. Upgrade in Settings to add more apps.",
+        )
+
     new_app = App(
         name=name,
         url=data.url.strip() if data.url else "",

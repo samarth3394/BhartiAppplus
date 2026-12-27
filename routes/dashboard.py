@@ -186,6 +186,7 @@ async def dashboard_stats(request: Request, user: User = Depends(get_current_use
             'id': app.id,
             'name': app.name,
             'url': app.url,
+            'github_repo': app.github_repo,
             'production_url': app.production_url,
             'prod_monitoring_enabled': bool(app.prod_monitoring_enabled),
             'client_key': app.client_key,
