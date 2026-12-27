@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Shield, Eye, Bug, Cpu, AlertTriangle, Check, ArrowRight, Plug, X } from "lucide-react";
 import AgentConnectGuide from "@/components/AgentConnectGuide";
+import SetupChecklistBanner from "@/components/SetupChecklistBanner";
 import { getApiUrl } from "@/lib/api";
 import AdminDashboard from "@/components/dashboards/AdminDashboard";
 import ProjectManagerDashboard from "@/components/dashboards/ProjectManagerDashboard";
@@ -325,7 +326,7 @@ export default function Dashboard() {
 
       {/* Environment-Specific Dashboard View */}
       {environment === "development" ? (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {devNotice && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
               <Check size={14} className="text-emerald-600 shrink-0" />
@@ -333,94 +334,220 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                  <AlertTriangle size={14} className="text-amber-600" /> Dev Errors Caught
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                  Pre-Deploy
+          {/* KPI Strip — Matching Reference 01_Dev_Overview */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(17,18,20,0.03)] flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                    Dev Errors Caught
+                  </span>
+                  <p className="text-3xl font-extrabold text-[#111214] mt-1 tabular-nums">
+                    {stats?.development?.errors_count ?? devLogs.length}
+                  </p>
+                </div>
+                <svg className="w-24 h-10 shrink-0" viewBox="0 0 100 36" fill="none">
+                  <defs>
+                    <linearGradient id="devErrGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M2 28 L18 22 L32 25 L48 16 L64 19 L80 10 L98 13 L98 36 L2 36 Z" fill="url(#devErrGrad)" />
+                  <path d="M2 28 L18 22 L32 25 L48 16 L64 19 L80 10 L98 13" stroke="#7C3AED" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <div className="mt-3">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80">
+                  <AlertTriangle size={11} />
+                  {stats?.development?.errors_count ?? devLogs.length} pre-deploy
                 </span>
               </div>
-              <p className="text-3xl font-extrabold text-[#111214]">
-                {stats?.development?.errors_count ?? devLogs.length}
-              </p>
-              <span className="text-[11.5px] text-slate-500 mt-2 block">
-                Strictly isolated from Production SLA
-              </span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                  <Bug size={14} className="text-[#111214]" /> Pre-Deploy Bugs
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(17,18,20,0.03)] flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                    Pre-Deploy Bugs
+                  </span>
+                  <p className="text-3xl font-extrabold text-[#111214] mt-1 tabular-nums">
+                    {stats?.development?.bugs_count ?? 0}
+                  </p>
+                </div>
+                <svg className="w-24 h-10 shrink-0" viewBox="0 0 100 36" fill="none">
+                  <defs>
+                    <linearGradient id="devBugGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.24" />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M2 26 L20 20 L38 22 L54 14 L72 16 L88 10 L98 12 L98 36 L2 36 Z" fill="url(#devBugGrad)" />
+                  <path d="M2 26 L20 20 L38 22 L54 14 L72 16 L88 10 L98 12" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <div className="mt-3">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80">
+                  <Bug size={11} />
+                  Isolated from Prod SLA
                 </span>
               </div>
-              <p className="text-3xl font-extrabold text-[#111214]">
-                {stats?.development?.bugs_count ?? 0}
-              </p>
-              <span className="text-[11.5px] text-slate-500 mt-2 block">
-                Logged from development errors
-              </span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                  <Cpu size={14} className="text-slate-600" /> Local System (Agent)
-                </span>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(17,18,20,0.03)] flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                    Local System Agent
+                  </span>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Cpu size={18} className="text-slate-500" />
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11.5px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        devCpu !== null
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-slate-100 text-slate-600 border-slate-200"
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${devCpu !== null ? "bg-emerald-500" : "bg-slate-400"}`} />
+                      {devCpu !== null ? "Online" : "Optional"}
+                    </span>
+                  </div>
+                </div>
+                {devCpu !== null && (
+                  <span className="text-xl font-extrabold text-[#111214] tabular-nums">{devCpu.toFixed(0)}%</span>
+                )}
               </div>
-              <p className="text-3xl font-extrabold text-[#111214]">
-                {devCpu !== null ? `${devCpu.toFixed(0)}% CPU` : "Optional"}
-              </p>
-              <span className="text-[11.5px] text-slate-500 mt-2 block">
-                {devRam !== null ? `RAM ${devRam.toFixed(0)}% • nexvora_agent.py` : "Connect nexvora_agent.py in Settings"}
-              </span>
+              <div className="mt-3 text-[11.5px] font-medium text-slate-500">
+                {devRam !== null
+                  ? `RAM ${devRam.toFixed(0)}%  |  nexvora_agent.py`
+                  : "Connect nexvora_agent.py via Connect button"}
+              </div>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)] space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-[16px] font-bold text-[#111214]">Recent Development Errors</h3>
-                <p className="text-[12.5px] text-slate-500">
-                  Pre-deploy bug catching — convert any dev error into a tracked Bug ticket.
-                </p>
+          {/* Middle Row: Error Activity Bar Chart + Setup Checklist */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[15px] font-bold text-[#111214]">Error activity</h3>
+                <span className="text-[11px] font-mono text-slate-500">
+                  {devLogs.length} recent event{devLogs.length === 1 ? "" : "s"}
+                </span>
               </div>
+              {(() => {
+                const buckets = new Array(12).fill(0);
+                devLogs.forEach((l) => {
+                  const dt = l.timestamp ? new Date(l.timestamp) : null;
+                  const idx = dt && !isNaN(dt.getTime()) ? Math.floor(dt.getHours() / 2) : 6;
+                  buckets[Math.min(11, Math.max(0, idx))] += 1;
+                });
+                const maxVal = Math.max(1, ...buckets);
+                const labels = ["00", "02", "04", "06", "08", "10", "12", "14", "16", "18", "20", "22"];
+                return (
+                  <div className="h-44 flex items-end justify-between gap-2 pt-4 px-2 border-b border-slate-100">
+                    {buckets.map((count, i) => {
+                      const pct = count > 0 ? Math.max(12, Math.round((count / maxVal) * 100)) : 5;
+                      const isPeak = count > 0 && count === maxVal;
+                      return (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                          <div
+                            title={`${labels[i]}:00 — ${count} event${count === 1 ? "" : "s"}`}
+                            className={`w-full max-w-[26px] rounded-t-md transition-all ${
+                              isPeak
+                                ? "bg-violet-600"
+                                : count > 0
+                                ? "bg-violet-300"
+                                : "bg-slate-100"
+                            }`}
+                            style={{ height: `${pct}%` }}
+                          />
+                          <span className="text-[10px] font-mono text-slate-400">{labels[i]}:00</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="lg:col-span-1">
+              <SetupChecklistBanner
+                appId={stats?.app?.id}
+                hasGithubRepo={Boolean((stats?.app as { github_repo?: string } | undefined)?.github_repo)}
+                hasDevErrors={(stats?.development?.errors_count ?? devLogs.length) > 0}
+                hasProdUrl={Boolean(stats?.app?.production_url)}
+                onOpenConnect={() => setConnectOpen(true)}
+              />
+            </div>
+          </div>
+
+          {/* Recent Development Errors Table — Matching Reference 01_Dev_Overview */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <h3 className="text-[15px] font-bold text-[#111214]">Recent Development Errors</h3>
               <Link
                 href="/logs"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111214] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-700 hover:underline"
               >
-                Open Full Dev Logs <ArrowRight size={13} />
+                View logs <ArrowRight size={13} />
               </Link>
             </div>
 
             {devLogs.length === 0 ? (
-              <div className="p-6 rounded-xl bg-[#FAFBFD] border border-slate-200/70 text-center text-xs text-slate-500">
-                No development errors ingested yet. Use the Development SDK snippet in Settings to test.
+              <div className="p-8 text-center text-xs text-slate-500">
+                No development errors ingested yet. Click <strong>Connect</strong> in the top bar to install the SDK and send your first event.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {devLogs.map((log) => (
-                  <div key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[13px] font-mono font-semibold text-[#111214]">{log.message}</p>
-                      <span className="text-[11px] font-mono text-slate-500">
-                        {log.url || "/"} • {log.timestamp ? new Date(log.timestamp).toLocaleString() : "recent"}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleLogDevBug(log.id, log.message)}
-                      disabled={loggingBugId === log.id}
-                      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111214] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      <Bug size={12} />
-                      {loggingBugId === log.id ? "Logging..." : "Log as Bug"}
-                    </button>
-                  </div>
-                ))}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[12.5px]">
+                  <thead className="bg-[#F8FAFC] border-b border-slate-100 text-[11px] font-semibold text-slate-500">
+                    <tr>
+                      <th className="py-2.5 px-5">Time</th>
+                      <th className="py-2.5 px-4">Error</th>
+                      <th className="py-2.5 px-4">Route</th>
+                      <th className="py-2.5 px-4">Status</th>
+                      <th className="py-2.5 px-5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {devLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-violet-50/30 transition">
+                        <td className="py-3 px-5 font-mono text-[11.5px] text-slate-500 whitespace-nowrap">
+                          {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : "recent"}
+                        </td>
+                        <td className="py-3 px-4 font-mono font-semibold text-[#111214] max-w-md truncate">
+                          {log.message}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-[11.5px] text-slate-600 whitespace-nowrap">
+                          {log.url || "/"}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            Open
+                          </span>
+                        </td>
+                        <td className="py-3 px-5 text-right whitespace-nowrap space-x-3">
+                          <button
+                            type="button"
+                            onClick={() => handleLogDevBug(log.id, log.message)}
+                            disabled={loggingBugId === log.id}
+                            className="text-xs font-bold text-slate-600 hover:text-[#111214] cursor-pointer disabled:opacity-50"
+                          >
+                            {loggingBugId === log.id ? "Logging..." : "Log Bug"}
+                          </button>
+                          <Link
+                            href="/logs"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-700 hover:underline"
+                          >
+                            Inspect →
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

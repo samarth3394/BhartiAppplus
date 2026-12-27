@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, Key, Terminal, Code2, Radio } from "lucide-react";
+import { Copy, Check, Eye, EyeOff, ChevronDown, ChevronUp, Terminal, Radio } from "lucide-react";
 
 interface AgentConnectGuideProps {
   appName: string;
@@ -17,11 +17,17 @@ export default function AgentConnectGuide({
   defaultEnvironment = "development",
 }: AgentConnectGuideProps) {
   const [env, setEnv] = useState<"development" | "production">(defaultEnvironment);
-  const [tab, setTab] = useState<"agent" | "middleware" | "otlp">("middleware");
   const [sdkLang, setSdkLang] = useState<"python" | "node" | "go" | "java" | "php" | "csharp" | "curl">("python");
+  const [showKey, setShowKey] = useState(false);
+  const [openOtlp, setOpenOtlp] = useState(false);
+  const [openAgent, setOpenAgent] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const activeKey = env === "development" ? devKey || prodKey : prodKey || devKey;
+  const maskedKey = activeKey
+    ? `${activeKey.slice(0, Math.min(7, activeKey.length))}${"•".repeat(12)}`
+    : "No key generated yet";
+
   const apiBase =
     typeof window !== "undefined"
       ? window.location.origin.replace(":3000", ":5000")
@@ -34,36 +40,30 @@ export default function AgentConnectGuide({
   };
 
   const installCmd = `pip install requests psutil`;
-  const runAgentCmd = `python agent/nexvora_agent.py --endpoint ${apiBase}/api/ingest/metrics --key ${activeKey} --env ${env} --watch-port 8000 --watch-process uvicorn --log-file ./app.log`;
+  const runAgentCmd = `python agent/nexvora_agent.py --endpoint ${apiBase}/api/ingest/metrics --key $BREXAL_API_KEY --env ${env} --watch-port 8000 --watch-process uvicorn --log-file ./app.log`;
 
-  const pythonMiddleware = `# Install from PyPI
-pip install brexal
-
-import brexal
+  const pythonMiddleware = `# 1. Install: pip install brexal
+# 2. Add to .env: BREXAL_API_KEY=<copy key above>
+import os, brexal
 from fastapi import FastAPI
 
 brexal.init(
-    api_key="${activeKey}",
+    api_key=os.getenv("BREXAL_API_KEY"),
     endpoint="${apiBase}",
     environment="${env}",
     release="1.0.0",
 )
 
 app = FastAPI()
-app.add_middleware(brexal.BrexalMiddleware)
+app.add_middleware(brexal.BrexalMiddleware)`;
 
-# Optional: breadcrumbs & manual capture
-brexal.add_breadcrumb("db", "Fetched user profile", {"table": "users"})
-# brexal.capture_exception(err)`;
-
-  const nodeMiddleware = `# Install from npm
-npm install brexal-node
-
+  const nodeMiddleware = `// 1. Install: npm install brexal-node
+// 2. Add to .env: BREXAL_API_KEY=<copy key above>
 const brexal = require("brexal-node");
 const express = require("express");
 
 brexal.init({
-  apiKey: "${activeKey}",
+  apiKey: process.env.BREXAL_API_KEY,
   endpoint: "${apiBase}",
   environment: "${env}",
   release: "1.0.0",
@@ -71,299 +71,236 @@ brexal.init({
 
 const app = express();
 app.use(brexal.expressRequestMiddleware());
-// ... your routes ...
-app.use(brexal.expressErrorHandler());
+app.use(brexal.expressErrorHandler());`;
 
-// Optional: upload JS/TS source map for release
-// await brexal.uploadSourceMap({ release: "1.0.0", filename: "app.js.map", mapContent });`;
+  const goSnippet = `req, _ := http.NewRequest("POST", "${apiBase}/api/ingest/error", bytes.NewBuffer(body))
+req.Header.Set("Content-Type", "application/json")
+req.Header.Set("X-Nexvora-Key", os.Getenv("BREXAL_API_KEY"))
+http.DefaultClient.Do(req)`;
 
-  const goSnippet = `package main
-
-import (
-    "bytes"
-    "encoding/json"
-    "net/http"
-)
-
-func reportToBrexal(msg, route string) {
-    body, _ := json.Marshal(map[string]any{
-        "level":       "ERROR",
-        "message":     msg,
-        "url":         route,
-        "environment": "${env}",
-    })
-    req, _ := http.NewRequest("POST", "${apiBase}/api/ingest/error", bytes.NewBuffer(body))
-    req.Header.Set("Content-Type", "application/json")
-    req.Header.Set("X-Nexvora-Key", "${activeKey}")
-    http.DefaultClient.Do(req)
-}`;
-
-  const javaSnippet = `// Java 11+ (HttpClient)
-HttpClient client = HttpClient.newHttpClient();
-String json = "{\\"level\\":\\"ERROR\\",\\"message\\":\\"" + err.getMessage() + "\\",\\"url\\":\\"/api\\",\\"environment\\":\\"${env}\\"}";
-HttpRequest request = HttpRequest.newBuilder()
+  const javaSnippet = `HttpRequest request = HttpRequest.newBuilder()
     .uri(URI.create("${apiBase}/api/ingest/error"))
     .header("Content-Type", "application/json")
-    .header("X-Nexvora-Key", "${activeKey}")
+    .header("X-Nexvora-Key", System.getenv("BREXAL_API_KEY"))
     .POST(HttpRequest.BodyPublishers.ofString(json))
-    .build();
-client.sendAsync(request, HttpResponse.BodyHandlers.discarding());`;
+    .build();`;
 
-  const phpSnippet = `<?php
-$ch = curl_init("${apiBase}/api/ingest/error");
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
+  const phpSnippet = `curl_setopt($ch, CURLOPT_HTTPHEADER, [
     "Content-Type: application/json",
-    "X-Nexvora-Key: ${activeKey}",
-]);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-    "level" => "ERROR",
-    "message" => $e->getMessage(),
-    "url" => $_SERVER["REQUEST_URI"] ?? "/",
-    "environment" => "${env}",
-]));
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_exec($ch);
-curl_close($ch);`;
+    "X-Nexvora-Key: " . getenv("BREXAL_API_KEY"),
+]);`;
 
-  const csharpSnippet = `// C# (.NET)
-using var http = new HttpClient();
-http.DefaultRequestHeaders.Add("X-Nexvora-Key", "${activeKey}");
-var payload = new {
-    level = "ERROR",
-    message = ex.Message,
-    url = context.Request.Path.ToString(),
-    environment = "${env}"
-};
+  const csharpSnippet = `http.DefaultRequestHeaders.Add("X-Nexvora-Key", Environment.GetEnvironmentVariable("BREXAL_API_KEY"));
 await http.PostAsJsonAsync("${apiBase}/api/ingest/error", payload);`;
 
   const curlSnippet = `curl -X POST "${apiBase}/api/ingest/error" \\
   -H "Content-Type: application/json" \\
-  -H "X-Nexvora-Key: ${activeKey}" \\
-  -d '{
-    "level": "ERROR",
-    "message": "Test error from ${appName || "myapp"}",
-    "url": "/api/test",
-    "environment": "${env}"
-  }'`;
-
-  const sdkOptions: { id: typeof sdkLang; label: string; title: string; code: string }[] = [
-    { id: "python", label: "Python", title: "Python SDK (FastAPI / Flask / Django) — Live on PyPI", code: pythonMiddleware },
-    { id: "node", label: "Node.js", title: "Node.js / TypeScript SDK (Express / Next.js)", code: nodeMiddleware },
-    { id: "go", label: "Go", title: "Go (net/http)", code: goSnippet },
-    { id: "java", label: "Java", title: "Java / Spring Boot (HttpClient)", code: javaSnippet },
-    { id: "php", label: "PHP", title: "PHP / Laravel (cURL)", code: phpSnippet },
-    { id: "csharp", label: "C# / .NET", title: "C# / ASP.NET Core (HttpClient)", code: csharpSnippet },
-    { id: "curl", label: "cURL / Any", title: "Universal REST API (Any Language)", code: curlSnippet },
-  ];
-  const activeSdk = sdkOptions.find((o) => o.id === sdkLang) || sdkOptions[0];
+  -H "X-Nexvora-Key: $BREXAL_API_KEY" \\
+  -d '{"level":"ERROR","message":"Test error from ${appName || "myapp"}","environment":"${env}"}'`;
 
   const otlpEnv = `OTEL_EXPORTER_OTLP_ENDPOINT=${apiBase}
-OTEL_EXPORTER_OTLP_HEADERS=X-Nexvora-Key=${activeKey}
+OTEL_EXPORTER_OTLP_HEADERS=X-Nexvora-Key=$BREXAL_API_KEY
 OTEL_RESOURCE_ATTRIBUTES=service.name=${appName || "myapp"},deployment.environment=${env}`;
+
+  const sdkOptions: { id: typeof sdkLang; label: string; code: string }[] = [
+    { id: "python", label: "Python", code: pythonMiddleware },
+    { id: "node", label: "Node.js", code: nodeMiddleware },
+    { id: "go", label: "Go", code: goSnippet },
+    { id: "java", label: "Java", code: javaSnippet },
+    { id: "php", label: "PHP", code: phpSnippet },
+    { id: "csharp", label: "C#", code: csharpSnippet },
+    { id: "curl", label: "cURL", code: curlSnippet },
+  ];
+  const activeSdk = sdkOptions.find((o) => o.id === sdkLang) || sdkOptions[0];
 
   return (
     <div className="space-y-4 font-sans">
       {/* Environment Switch */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold">
-          <button
-            type="button"
-            onClick={() => setEnv("development")}
-            className={`px-3 py-1 rounded-lg cursor-pointer transition-all ${
-              env === "development" ? "bg-[#111214] text-white" : "text-slate-600 hover:text-[#111214]"
-            }`}
-          >
-            Development
-          </button>
-          <button
-            type="button"
-            onClick={() => setEnv("production")}
-            className={`px-3 py-1 rounded-lg cursor-pointer transition-all ${
-              env === "production" ? "bg-[#111214] text-white" : "text-slate-600 hover:text-[#111214]"
-            }`}
-          >
-            Production
-          </button>
-        </div>
+      <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11.5px] font-bold">
+        <button
+          type="button"
+          onClick={() => setEnv("development")}
+          className={`px-3.5 py-1 rounded-lg cursor-pointer transition-all ${
+            env === "development" ? "bg-[#111214] text-white shadow-2xs" : "text-slate-600 hover:text-[#111214]"
+          }`}
+        >
+          Development
+        </button>
+        <button
+          type="button"
+          onClick={() => setEnv("production")}
+          className={`px-3.5 py-1 rounded-lg cursor-pointer transition-all ${
+            env === "production" ? "bg-[#111214] text-white shadow-2xs" : "text-slate-600 hover:text-[#111214]"
+          }`}
+        >
+          Production
+        </button>
+      </div>
 
-        <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold">
-          <button
-            type="button"
-            onClick={() => setTab("agent")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg cursor-pointer ${
-              tab === "agent" ? "bg-white text-[#111214] shadow-2xs" : "text-slate-600"
-            }`}
-          >
-            <Terminal size={12} />
-            Host Agent
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("middleware")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg cursor-pointer ${
-              tab === "middleware" ? "bg-white text-[#111214] shadow-2xs" : "text-slate-600"
-            }`}
-          >
-            <Code2 size={12} />
-            Backend SDK
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("otlp")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg cursor-pointer ${
-              tab === "otlp" ? "bg-white text-[#111214] shadow-2xs" : "text-slate-600"
-            }`}
-          >
-            <Radio size={12} />
-            OTLP
-          </button>
+      {/* Masked API Key Row */}
+      <div>
+        <div className="text-[12px] font-bold text-[#111214] mb-1.5">
+          {env === "development" ? "Development" : "Production"} API key
+        </div>
+        <div className="flex items-center gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3.5 py-2.5">
+          <code className="flex-1 text-xs font-mono font-semibold text-[#111214] truncate">
+            {showKey ? activeKey || "No key generated yet" : maskedKey}
+          </code>
+          {activeKey && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowKey((v) => !v)}
+                className="p-1 text-slate-400 hover:text-[#111214] cursor-pointer"
+                aria-label={showKey ? "Hide API key" : "Show API key"}
+              >
+                {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => copyText(activeKey, "key")}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-[#111214] hover:bg-slate-50 cursor-pointer shrink-0"
+              >
+                {copiedId === "key" ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                {copiedId === "key" ? "Copied" : "Copy"}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* API Key Box */}
-      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-500 uppercase">
-            <Key size={11} />
-            {env === "development" ? "Development" : "Production"} Key (X-Nexvora-Key)
-          </div>
-          <div className="text-xs font-mono font-bold text-[#111214] truncate mt-0.5">
-            {activeKey || "Create an app to generate your key"}
-          </div>
-        </div>
-        {activeKey && (
-          <button
-            type="button"
-            onClick={() => copyText(activeKey, "key")}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-[#111214] hover:bg-slate-100 shrink-0 cursor-pointer"
-          >
-            {copiedId === "key" ? <Check size={12} /> : <Copy size={12} />}
-            {copiedId === "key" ? "Copied" : "Copy"}
-          </button>
-        )}
-      </div>
+      {/* Install an SDK */}
+      <div className="space-y-2">
+        <div className="text-[12px] font-bold text-[#111214]">Install an SDK</div>
 
-      {/* Quick Install Official SDKs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-[10px] font-bold text-slate-500 uppercase">Python SDK (PyPI)</div>
-            <div className="text-[11.5px] font-mono font-bold text-[#111214] truncate">pip install brexal</div>
+        <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[10.5px] font-bold shrink-0">
+              PyPI
+            </span>
+            <code className="text-xs font-mono font-semibold text-[#111214] truncate">pip install brexal</code>
           </div>
           <button
             type="button"
             onClick={() => copyText("pip install brexal", "quick-py")}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-bold text-[#111214] hover:bg-slate-100 shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-[#111214] hover:bg-slate-50 cursor-pointer shrink-0"
           >
-            {copiedId === "quick-py" ? <Check size={11} /> : <Copy size={11} />}
+            {copiedId === "quick-py" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
             {copiedId === "quick-py" ? "Copied" : "Copy"}
           </button>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-[10px] font-bold text-slate-500 uppercase">Node.js SDK (npm)</div>
-            <div className="text-[11.5px] font-mono font-bold text-[#111214] truncate">npm install brexal-node</div>
+        <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[10.5px] font-bold shrink-0">
+              npm
+            </span>
+            <code className="text-xs font-mono font-semibold text-[#111214] truncate">npm install brexal-node</code>
           </div>
           <button
             type="button"
             onClick={() => copyText("npm install brexal-node", "quick-node")}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10.5px] font-bold text-[#111214] hover:bg-slate-100 shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-[#111214] hover:bg-slate-50 cursor-pointer shrink-0"
           >
-            {copiedId === "quick-node" ? <Check size={11} /> : <Copy size={11} />}
+            {copiedId === "quick-node" ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
             {copiedId === "quick-node" ? "Copied" : "Copy"}
           </button>
         </div>
       </div>
 
-      {/* Tab Content */}
-      {tab === "agent" && (
-        <div className="space-y-3">
-          <div className="p-3.5 rounded-xl bg-[#111214] text-slate-100 text-[11.5px] font-mono space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">1. Install agent dependencies</span>
-              <button
-                type="button"
-                onClick={() => copyText(installCmd, "install")}
-                className="text-[10.5px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
-              >
-                {copiedId === "install" ? <Check size={11} /> : <Copy size={11} />}
-                {copiedId === "install" ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <div className="text-emerald-300">{installCmd}</div>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-[#111214] text-slate-100 text-[11.5px] font-mono space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">2. Start BREXAL server agent on your backend host</span>
-              <button
-                type="button"
-                onClick={() => copyText(runAgentCmd, "run")}
-                className="text-[10.5px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
-              >
-                {copiedId === "run" ? <Check size={11} /> : <Copy size={11} />}
-                {copiedId === "run" ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <div className="break-all text-slate-100">{runAgentCmd}</div>
-          </div>
+      {/* Code Snippets */}
+      <div className="space-y-2">
+        <div className="text-[12px] font-bold text-[#111214]">Code snippets</div>
+        <div className="flex flex-wrap gap-1.5">
+          {sdkOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setSdkLang(opt.id)}
+              className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                sdkLang === opt.id
+                  ? "bg-[#111214] text-white"
+                  : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
-      )}
 
-      {tab === "middleware" && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-1.5">
-            {sdkOptions.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSdkLang(opt.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-all ${
-                  sdkLang === opt.id
-                    ? "bg-[#111214] text-white border-[#111214]"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-[#111214] text-slate-100 text-[11.5px] font-mono">
-            <div className="flex items-center justify-between mb-2 gap-2">
-              <span className="text-slate-400">{activeSdk.title}</span>
-              <button
-                type="button"
-                onClick={() => copyText(activeSdk.code, activeSdk.id)}
-                className="text-[10.5px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                {copiedId === activeSdk.id ? <Check size={11} /> : <Copy size={11} />}
-                {copiedId === activeSdk.id ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <pre className="overflow-x-auto whitespace-pre-wrap">{activeSdk.code}</pre>
-          </div>
+        <div className="relative bg-[#F8FAFC] border border-slate-200 rounded-xl p-3.5">
+          <button
+            type="button"
+            onClick={() => copyText(activeSdk.code, activeSdk.id)}
+            className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-[#111214] hover:bg-slate-50 cursor-pointer"
+          >
+            {copiedId === activeSdk.id ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+            {copiedId === activeSdk.id ? "Copied" : "Copy"}
+          </button>
+          <pre className="text-[11.5px] font-mono text-[#1E293B] overflow-x-auto whitespace-pre-wrap pr-16 leading-relaxed">
+            {activeSdk.code}
+          </pre>
         </div>
-      )}
+      </div>
 
-      {tab === "otlp" && (
-        <div className="p-3.5 rounded-xl bg-[#111214] text-slate-100 text-[11.5px] font-mono">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-slate-400">OpenTelemetry Environment Variables (.env)</span>
+      {/* Collapsible OTLP */}
+      <div className="border border-slate-200 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenOtlp((v) => !v)}
+          className="w-full px-3.5 py-2.5 flex items-center justify-between text-[12px] font-bold text-[#111214] bg-white hover:bg-slate-50 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Radio size={13} className="text-violet-600" />
+            OTLP environment variables
+          </span>
+          {openOtlp ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}
+        </button>
+        {openOtlp && (
+          <div className="px-3.5 pb-3.5 pt-1 bg-[#F8FAFC] border-t border-slate-200 relative">
             <button
               type="button"
               onClick={() => copyText(otlpEnv, "otlp")}
-              className="text-[10.5px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+              className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10.5px] font-bold text-[#111214] cursor-pointer"
             >
-              {copiedId === "otlp" ? <Check size={11} /> : <Copy size={11} />}
+              {copiedId === "otlp" ? <Check size={10} className="text-emerald-600" /> : <Copy size={10} />}
               {copiedId === "otlp" ? "Copied" : "Copy"}
             </button>
+            <pre className="text-[11px] font-mono text-[#1E293B] whitespace-pre-wrap pr-14">{otlpEnv}</pre>
           </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap">{otlpEnv}</pre>
-        </div>
-      )}
+        )}
+      </div>
+
+      {/* Collapsible Host Agent */}
+      <div className="border border-slate-200 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenAgent((v) => !v)}
+          className="w-full px-3.5 py-2.5 flex items-center justify-between text-[12px] font-bold text-[#111214] bg-white hover:bg-slate-50 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Terminal size={13} className="text-violet-600" />
+            Host Agent command (port, process &amp; log watch)
+          </span>
+          {openAgent ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}
+        </button>
+        {openAgent && (
+          <div className="px-3.5 pb-3.5 pt-2 bg-[#F8FAFC] border-t border-slate-200 space-y-2">
+            <code className="block text-[11px] font-mono text-violet-700">{installCmd}</code>
+            <div className="flex items-start justify-between gap-2">
+              <code className="text-[11px] font-mono text-[#1E293B] break-all">{runAgentCmd}</code>
+              <button
+                type="button"
+                onClick={() => copyText(runAgentCmd, "run")}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10.5px] font-bold text-[#111214] shrink-0 cursor-pointer"
+              >
+                {copiedId === "run" ? <Check size={10} className="text-emerald-600" /> : <Copy size={10} />}
+                {copiedId === "run" ? "Copied" : "Copy"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -15,7 +15,9 @@ import {
   DollarSign,
   ExternalLink,
   Code2,
+  Link2,
 } from "lucide-react";
+import Link from "next/link";
 import { getApiUrl } from "@/lib/api";
 
 type BugFixDiff = {
@@ -384,28 +386,39 @@ export default function BugsPage() {
 
   return (
     <div className="space-y-6 max-w-[1240px] mx-auto h-full flex flex-col pb-8 font-sans">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 pb-5 border-b border-slate-200/80">
+      {/* Header — Matching Reference 05_Pre-Deploy_Bugs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 pb-4 border-b border-slate-200/80">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
-              Issues &amp; Incident Tracker
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111214]">
+              Pre-Deploy Bugs &amp; Issues
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#111214]/10 text-[#111214] border border-[#111214]/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-violet-50 text-violet-700 border border-violet-200">
               AI Self-Healing
             </span>
           </div>
-          <p className="text-[13.5px] text-[#425466]">
-            Real-time bug logs, estimated revenue exposure per incident, and 1-click AI GitHub Fix PR generation.
+          <p className="text-[13.5px] text-slate-500">
+            Bugs created from development errors, incident exposure, and 1-click AI GitHub Fix PR generation.
           </p>
         </div>
         <button
           onClick={() => setShowBugModal(true)}
-          className="inline-flex items-center justify-center gap-2 bg-[#111214] hover:bg-[#5349e0] text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-[0_4px_14px_rgba(99,91,255,0.25)] hover:shadow-[0_6px_20px_rgba(99,91,255,0.35)] shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 bg-[#111214] hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all shadow-xs shrink-0 cursor-pointer"
         >
           <Plus size={15} />
           Report Issue
         </button>
+      </div>
+
+      {/* Violet Linked Banner — Matching Reference 05_Pre-Deploy_Bugs */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-50 border border-violet-200/80 text-xs">
+        <span className="inline-flex items-center gap-2 font-bold text-[#111214]">
+          <Link2 size={14} className="text-violet-600 shrink-0" />
+          {filteredBugs.length} tracked issue{filteredBugs.length === 1 ? "" : "s"} connected to monitoring
+        </span>
+        <Link href="/logs" className="font-bold text-violet-700 hover:underline shrink-0">
+          View dev logs →
+        </Link>
       </div>
 
       {/* Toolbar / Filters */}

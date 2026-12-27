@@ -17,6 +17,10 @@ import {
   Radio,
   Upload,
   FileCode2,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Ban,
 } from "lucide-react";
 import { getApiUrl } from "@/lib/api";
 
@@ -114,6 +118,17 @@ export default function SettingsPage() {
   const [smRelease, setSmRelease] = useState("1.0.0");
   const [smFile, setSmFile] = useState<File | null>(null);
   const [uploadingMap, setUploadingMap] = useState(false);
+
+  // Key visibility, rotation & billing usage
+  const [showDevKey, setShowDevKey] = useState(false);
+  const [showProdKey, setShowProdKey] = useState(false);
+  const [rotatingEnv, setRotatingEnv] = useState<string | null>(null);
+  const [billingUsage, setBillingUsage] = useState<{
+    plan_id: string;
+    plan: { name: string; max_errors_per_month: number; max_apps: number };
+    errors_this_month: number;
+    usage_percent: number;
+  } | null>(null);
 
   // Profile State
   const [profile, setProfile] = useState({
@@ -220,6 +235,11 @@ export default function SettingsPage() {
                 setSourcemaps(smData.sourcemaps);
               }
             }
+            const usageRes = await fetch(getApiUrl("/api/billing/usage"), { credentials: "include" });
+            if (usageRes.ok) {
+              const uData = await usageRes.json();
+              if (uData?.plan) setBillingUsage(uData);
+            }
           }
         }
       } catch {
@@ -273,6 +293,56 @@ export default function SettingsPage() {
       setErrorMessage(err instanceof Error ? err.message : "Failed to upload source map");
     } finally {
       setUploadingMap(false);
+    }
+  };
+
+  const handleRotateKey = async (env: "development" | "production") => {
+    setRotatingEnv(`rotate-${env}`);
+    setErrorMessage("");
+    try {
+      const res = await fetch(getApiUrl("/api/settings/api-keys/regenerate"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ environment: env }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.detail || "Failed to rotate key");
+      setAppSettings((prev) => ({
+        ...prev,
+        ...(env === "development" ? { dev_api_key: d.api_key } : { prod_api_key: d.api_key }),
+      }));
+      setStatusMessage(`${env === "development" ? "Development" : "Production"} API key rotated successfully.`);
+      setTimeout(() => setStatusMessage(""), 3500);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to rotate key");
+    } finally {
+      setRotatingEnv(null);
+    }
+  };
+
+  const handleRevokeKey = async (env: "development" | "production") => {
+    setRotatingEnv(`revoke-${env}`);
+    setErrorMessage("");
+    try {
+      const res = await fetch(getApiUrl("/api/settings/api-keys/revoke"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ environment: env }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.detail || "Failed to revoke key");
+      setAppSettings((prev) => ({
+        ...prev,
+        ...(env === "development" ? { dev_api_key: "" } : { prod_api_key: "" }),
+      }));
+      setStatusMessage(`${env === "development" ? "Development" : "Production"} API key revoked.`);
+      setTimeout(() => setStatusMessage(""), 3500);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to revoke key");
+    } finally {
+      setRotatingEnv(null);
     }
   };
 
@@ -642,139 +712,259 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* Security & API Keys Tab */}
+          {/* Security & API Keys Tab — Matching Reference 07_Development_Settings */}
           {activeTab === "security" && (
-            <div className="p-6 sm:p-7">
-              <h2 className="text-[17px] font-extrabold text-[#0A2540] mb-5">API Keys &amp; Ingestion Tokens</h2>
-              <div className="space-y-5 max-w-xl">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
-                    Development API Key (Isolated)
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={appSettings.dev_api_key}
-                      className="flex-1 bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-xs font-mono font-bold"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => copyText("sec_dev", appSettings.dev_api_key)}
-                      className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      {copiedField === "sec_dev" ? <Check size={13} className="text-emerald-600" /> : <Key size={13} />}
-                      {copiedField === "sec_dev" ? "Copied" : "Copy Dev Key"}
-                    </button>
+            <div className="p-6 sm:p-7 space-y-6">
+              <div>
+                <h2 className="text-[17px] font-extrabold text-[#111214]">API Keys, Source Maps &amp; Usage Quota</h2>
+                <p className="text-[12.5px] text-slate-500 mt-0.5">
+                  Manage isolated ingestion tokens, rotate keys, and upload JS/TS source maps.
+                </p>
+              </div>
+
+              {/* Dev API Key Card */}
+              <div className="p-5 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="p-2 rounded-xl bg-violet-100 text-violet-700"><Key size={15} /></span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-extrabold text-[#111214]">Development API key</span>
+                        <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Development only
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] text-slate-500">This key is strictly isolated from Production.</p>
+                    </div>
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
-                    Production API Key (SLA &amp; Revenue Telemetry)
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={appSettings.prod_api_key}
-                      className="flex-1 bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2.5 px-3.5 text-xs font-mono font-bold"
-                    />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex-1 min-w-[220px] flex items-center gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3.5 py-2.5">
+                    <code className="flex-1 text-xs font-mono font-bold text-[#111214] truncate">
+                      {appSettings.dev_api_key
+                        ? showDevKey
+                          ? appSettings.dev_api_key
+                          : `${appSettings.dev_api_key.slice(0, 7)}${"•".repeat(14)}`
+                        : "Revoked — click Rotate key"}
+                    </code>
+                    {appSettings.dev_api_key && (
+                      <button
+                        type="button"
+                        onClick={() => setShowDevKey((v) => !v)}
+                        className="text-slate-400 hover:text-[#111214] cursor-pointer"
+                      >
+                        {showDevKey ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText("sec_dev", appSettings.dev_api_key)}
+                    disabled={!appSettings.dev_api_key}
+                    className="px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-[#111214] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                  >
+                    {copiedField === "sec_dev" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                    {copiedField === "sec_dev" ? "Copied" : "Copy"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRotateKey("development")}
+                    disabled={rotatingEnv === "rotate-development"}
+                    className="px-3.5 py-2.5 bg-[#111214] hover:bg-slate-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw size={13} />
+                    {rotatingEnv === "rotate-development" ? "Rotating..." : "Rotate key"}
+                  </button>
+                  {appSettings.dev_api_key && (
                     <button
                       type="button"
-                      onClick={() => copyText("sec_prod", appSettings.prod_api_key)}
-                      className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      onClick={() => handleRevokeKey("development")}
+                      disabled={rotatingEnv === "revoke-development"}
+                      className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
-                      {copiedField === "sec_prod" ? <Check size={13} className="text-emerald-600" /> : <Key size={13} />}
-                      {copiedField === "sec_prod" ? "Copied" : "Copy Prod Key"}
+                      <Ban size={13} />
+                      Revoke
                     </button>
-                  </div>
-                </div>
-
-                {appSettings.client_key && (
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#425466] uppercase tracking-wider mb-1.5">
-                      Legacy Client Key (Backward Compatible)
-                    </label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={appSettings.client_key}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-600 rounded-xl py-2.5 px-3.5 text-xs font-mono"
-                    />
-                  </div>
-                )}
-
-                <div className="pt-5 border-t border-slate-100">
-                  <h3 className="text-[14.5px] font-bold text-[#0A2540] mb-1 flex items-center gap-1.5">
-                    <FileCode2 size={15} className="text-[#111214]" /> JS/TS Source Maps
-                  </h3>
-                  <p className="text-[12.5px] text-[#425466] mb-3.5">
-                    Upload <code className="px-1 py-0.5 bg-slate-100 rounded font-mono text-[11px]">.map</code> files so minified stack traces automatically resolve to original TypeScript/React files and line numbers.
-                  </p>
-                  <form onSubmit={handleUploadSourcemap} className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end mb-4">
-                    <div className="sm:w-36">
-                      <label className="block text-[10.5px] font-bold text-[#425466] uppercase mb-1">Release</label>
-                      <input
-                        type="text"
-                        value={smRelease}
-                        onChange={(e) => setSmRelease(e.target.value)}
-                        placeholder="1.0.0"
-                        className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-2 px-3 text-xs font-mono font-bold"
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <label className="block text-[10.5px] font-bold text-[#425466] uppercase mb-1">.map File</label>
-                      <input
-                        type="file"
-                        accept=".map,.json"
-                        onChange={(e) => setSmFile(e.target.files?.[0] || null)}
-                        className="w-full bg-[#FAFBFD] border border-slate-200/90 text-[#0A2540] rounded-xl py-1.5 px-3 text-xs font-mono file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#111214] file:text-white cursor-pointer"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={uploadingMap || !smFile}
-                      className="px-4 py-2.5 bg-[#111214] hover:bg-slate-800 text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
-                    >
-                      <Upload size={13} />
-                      {uploadingMap ? "Uploading..." : "Upload .map"}
-                    </button>
-                  </form>
-
-                  {sourcemaps.length > 0 ? (
-                    <div className="border border-slate-200/80 rounded-xl divide-y divide-slate-100 bg-[#FAFBFD]">
-                      {sourcemaps.map((sm) => (
-                        <div key={`${sm.release}-${sm.filename}`} className="px-3.5 py-2 flex items-center justify-between text-xs font-mono">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
-                              {sm.release}
-                            </span>
-                            <span className="text-[#0A2540] font-semibold truncate">{sm.filename}</span>
-                          </div>
-                          <span className="text-[11px] text-slate-500 shrink-0">
-                            {sm.size_bytes ? `${(sm.size_bytes / 1024).toFixed(1)} KB` : "uploaded"}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-[11.5px] font-mono text-slate-400">No source maps uploaded for this app yet.</p>
                   )}
                 </div>
+              </div>
 
-                <div className="pt-5 border-t border-slate-100">
-                  <h3 className="text-[14.5px] font-bold text-[#0A2540] mb-1">Data Portability</h3>
-                  <p className="text-[12.5px] text-[#425466] mb-3.5">
-                    Export a complete JSON archive of all telemetry metrics, audit logs, and configurations.
-                  </p>
-                  <button
-                    onClick={exportData}
-                    className="px-4 py-2.5 bg-white border border-slate-200/90 hover:bg-[#FAFBFD] text-[#0A2540] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Download size={14} className="text-[#111214]" /> Export JSON Archive
-                  </button>
+              {/* Prod API Key Card */}
+              <div className="p-5 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="p-2 rounded-xl bg-emerald-100 text-emerald-700"><Key size={15} /></span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-[#111214]">Production API key</span>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                        SLA &amp; Revenue
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] text-slate-500">Live production telemetry key.</p>
+                  </div>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex-1 min-w-[220px] flex items-center gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3.5 py-2.5">
+                    <code className="flex-1 text-xs font-mono font-bold text-[#111214] truncate">
+                      {appSettings.prod_api_key
+                        ? showProdKey
+                          ? appSettings.prod_api_key
+                          : `${appSettings.prod_api_key.slice(0, 8)}${"•".repeat(14)}`
+                        : "Revoked — click Rotate key"}
+                    </code>
+                    {appSettings.prod_api_key && (
+                      <button
+                        type="button"
+                        onClick={() => setShowProdKey((v) => !v)}
+                        className="text-slate-400 hover:text-[#111214] cursor-pointer"
+                      >
+                        {showProdKey ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText("sec_prod", appSettings.prod_api_key)}
+                    disabled={!appSettings.prod_api_key}
+                    className="px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-[#111214] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                  >
+                    {copiedField === "sec_prod" ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                    {copiedField === "sec_prod" ? "Copied" : "Copy"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRotateKey("production")}
+                    disabled={rotatingEnv === "rotate-production"}
+                    className="px-3.5 py-2.5 bg-[#111214] hover:bg-slate-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw size={13} />
+                    {rotatingEnv === "rotate-production" ? "Rotating..." : "Rotate key"}
+                  </button>
+                  {appSettings.prod_api_key && (
+                    <button
+                      type="button"
+                      onClick={() => handleRevokeKey("production")}
+                      disabled={rotatingEnv === "revoke-production"}
+                      className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Ban size={13} />
+                      Revoke
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Monthly Usage Quota Card */}
+              {billingUsage && (
+                <div className="p-5 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-sm font-extrabold text-[#111214]">
+                        Plan &amp; Monthly Usage — {billingUsage.plan.name}
+                      </span>
+                      <p className="text-[11.5px] text-slate-500">
+                        Max {billingUsage.plan.max_apps} apps • {billingUsage.plan.max_errors_per_month.toLocaleString()} errors/month
+                      </p>
+                    </div>
+                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                      {billingUsage.errors_this_month.toLocaleString()} / {billingUsage.plan.max_errors_per_month.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-violet-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-violet-600 rounded-full transition-all"
+                      style={{ width: `${Math.max(2, billingUsage.usage_percent)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Source Maps Dashed Dropzone Card — Matching Reference 07_Development_Settings */}
+              <div className="p-5 rounded-2xl bg-white border border-slate-200/90 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="p-2 rounded-xl bg-violet-100 text-violet-700"><FileCode2 size={15} /></span>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#111214]">Source Maps</h3>
+                    <p className="text-[11.5px] text-slate-500">Map minified JS/TS errors back to your original source files.</p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleUploadSourcemap} className="space-y-3">
+                  <div className="sm:w-52">
+                    <label className="block text-[10.5px] font-bold text-slate-500 uppercase mb-1">Release</label>
+                    <input
+                      type="text"
+                      value={smRelease}
+                      onChange={(e) => setSmRelease(e.target.value)}
+                      placeholder="1.0.0"
+                      className="w-full bg-[#F8FAFC] border border-slate-200 text-[#111214] rounded-xl py-2 px-3 text-xs font-mono font-bold"
+                    />
+                  </div>
+                  <label className="block rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/40 hover:bg-violet-50/70 p-6 text-center cursor-pointer transition">
+                    <input
+                      type="file"
+                      accept=".map,.json"
+                      onChange={(e) => setSmFile(e.target.files?.[0] || null)}
+                      className="sr-only"
+                    />
+                    <Upload size={22} className="mx-auto text-violet-600 mb-2" />
+                    <div className="text-xs font-bold text-[#111214]">
+                      {smFile ? (
+                        <span className="text-violet-700">{smFile.name}</span>
+                      ) : (
+                        <>
+                          Drop <code className="font-mono">.map</code> files here or{" "}
+                          <span className="text-violet-600 underline">browse files</span>
+                        </>
+                      )}
+                    </div>
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={uploadingMap || !smFile}
+                    className="px-5 py-2.5 bg-[#111214] hover:bg-slate-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload size={13} />
+                    {uploadingMap ? "Uploading..." : "Upload"}
+                  </button>
+                </form>
+
+                {sourcemaps.length > 0 ? (
+                  <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 bg-[#F8FAFC]">
+                    {sourcemaps.map((sm) => (
+                      <div key={`${sm.release}-${sm.filename}`} className="px-4 py-2.5 flex items-center justify-between text-xs font-mono">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileCode2 size={13} className="text-slate-400 shrink-0" />
+                          <span className="text-[#111214] font-semibold truncate">{sm.filename}</span>
+                          <span className="text-slate-400">•</span>
+                          <span className="text-slate-600">{sm.release}</span>
+                          <span className="text-slate-400">•</span>
+                          <span className="text-slate-500">
+                            {sm.size_bytes ? `${(sm.size_bytes / 1024).toFixed(1)} KB` : "—"}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-sans font-bold shrink-0">
+                          <Check size={10} /> Uploaded
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11.5px] font-mono text-slate-400">No source maps uploaded for this app yet.</p>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-slate-100">
+                <h3 className="text-[14.5px] font-bold text-[#111214] mb-1">Data Portability</h3>
+                <p className="text-[12.5px] text-slate-500 mb-3.5">
+                  Export a complete JSON archive of all telemetry metrics, audit logs, and configurations.
+                </p>
+                <button
+                  onClick={exportData}
+                  className="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-[#111214] rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download size={14} className="text-[#111214]" /> Export JSON Archive
+                </button>
               </div>
             </div>
           )}
