@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Server, Cpu, HardDrive, Activity, Network, Terminal, Copy, Check } from "lucide-react";
+import Link from "next/link";
+import { Cpu, HardDrive, Activity, Terminal, Copy, Check, Server, AlertTriangle } from "lucide-react";
 import { getApiUrl } from "@/lib/api";
 
 type EnvMode = "development" | "production";
@@ -16,284 +17,283 @@ type ServerMetricPoint = {
   timestamp?: string;
 };
 
+type LogAlert = {
+  id: string;
+  message: string;
+  url?: string;
+  timestamp?: string;
+  level?: string;
+};
+
+function Sparkline({ values, color, gradId }: { values: number[]; color: string; gradId: string }) {
+  const safeVals = values.length >= 2 ? values : [0, 0, 0, 0, 0];
+  const maxV = Math.max(100, ...safeVals);
+  const points = safeVals.map((v, i) => {
+    const x = (i / (safeVals.length - 1)) * 100;
+    const y = 32 - Math.max(0, Math.min(1, v / maxV)) * 28;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const linePath = `M ${points.join(" L ")}`;
+  const areaPath = `${linePath} L 100,36 L 0,36 Z`;
+  return (
+    <svg className="w-full h-12 mt-3" viewBox="0 0 100 36" preserveAspectRatio="none" fill="none">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.25" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${gradId})`} />
+      <path d={linePath} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export default function InfrastructurePage() {
-  const [environment, setEnvironment] = useState<EnvMode>("production");
+  const [environment, setEnvironment] = useState<EnvMode>("development");
   const [period, setPeriod] = useState("1h");
-  const [showGuide, setShowGuide] = useState(false);
   const [copied, setCopied] = useState(false);
   const [metrics, setMetrics] = useState<ServerMetricPoint[]>([]);
+  const [agentLogs, setAgentLogs] = useState<LogAlert[]>([]);
 
   useEffect(() => {
-    const loadMetrics = async () => {
+    const loadData = async () => {
       try {
-        const res = await fetch(
-          getApiUrl(`/api/server/metrics?period=${period}&environment=${environment}`),
-          { credentials: "include" }
-        );
-        if (res.ok) {
-          const data = await res.json();
+        const [mRes, lRes] = await Promise.all([
+          fetch(getApiUrl(`/api/server/metrics?period=${period}&environment=${environment}`), {
+            credentials: "include",
+          }),
+          fetch(getApiUrl(`/api/logs?environment=${environment}&limit=20`), {
+            credentials: "include",
+          }),
+        ]);
+        if (mRes.ok) {
+          const data = await mRes.json();
           setMetrics(Array.isArray(data.metrics) ? data.metrics : []);
         }
+        if (lRes.ok) {
+          const lData = await lRes.json();
+          setAgentLogs(Array.isArray(lData.logs) ? lData.logs : []);
+        }
       } catch {
-        // Keep graceful fallback
+        // Keep empty state cleanly when offline
       }
     };
-    loadMetrics();
+    loadData();
   }, [period, environment]);
 
   const latest = metrics.length > 0 ? metrics[metrics.length - 1] : null;
-  const cpuVal = latest?.cpu_percent ?? (environment === "development" ? 0 : 34.8);
-  const ramVal = latest?.ram_percent ?? latest?.memory_percent ?? (environment === "development" ? 0 : 58.2);
-  const diskVal = latest?.disk_percent ?? (environment === "development" ? 0 : 42.4);
+  const cpuVal = Number((latest?.cpu_percent ?? 0).toFixed(1));
+  const ramVal = Number((latest?.ram_percent ?? latest?.memory_percent ?? 0).toFixed(1));
+  const diskVal = Number((latest?.disk_percent ?? 0).toFixed(1));
+  const isOnline = metrics.length > 0;
 
-  const clusterNodes =
-    environment === "development"
-      ? [
-          {
-            id: "local-dev-machine",
-            name: "Local Dev Workstation (nexvora_agent.py)",
-            status: metrics.length > 0 ? "Streaming" : "Waiting for Agent",
-            cpu: Number(cpuVal.toFixed(1)),
-            ram: Number(ramVal.toFixed(1)),
-            disk: Number(diskVal.toFixed(1)),
-            latency: "local",
-          },
-        ]
-      : [
-          { id: "node-us-east-1a", name: "Worker Node 01 (Ashburn Core)", status: "Operational", cpu: 32.4, ram: 54.2, disk: 41.0, latency: "11.2ms" },
-          { id: "node-us-east-1b", name: "Worker Node 02 (Ashburn Ingress)", status: "Operational", cpu: 38.6, ram: 61.5, disk: 44.8, latency: "13.4ms" },
-          { id: "node-eu-west-1a", name: "Worker Node 03 (Frankfurt Gateway)", status: "Operational", cpu: 29.1, ram: 48.0, disk: 38.2, latency: "18.6ms" },
-          { id: "node-ap-south-1a", name: "Worker Node 04 (Mumbai Regional)", status: "Operational", cpu: 41.5, ram: 69.4, disk: 46.1, latency: "22.8ms" },
-        ];
+  const cpuSeries = metrics.map((m) => m.cpu_percent ?? 0);
+  const ramSeries = metrics.map((m) => m.ram_percent ?? m.memory_percent ?? 0);
+  const diskSeries = metrics.map((m) => m.disk_percent ?? 0);
 
-  const scriptCode = `# Run lightweight Python agent for ${environment} system metrics
-python nexvora_agent.py --environment=${environment}`;
+  const crashLogs = agentLogs.filter((l) => {
+    const m = (l.message || "").toLowerCase();
+    return m.includes("process") || m.includes("crash") || m.includes("port") || m.includes("exit") || m.includes("refused");
+  });
 
-  const copyScript = () => {
-    navigator.clipboard.writeText(scriptCode);
+  const agentCmd = `python agent/nexvora_agent.py --endpoint http://localhost:5000/api/ingest/metrics --key $BREXAL_API_KEY --env ${environment} --watch-port 8000 --watch-process uvicorn --log-file ./app.log`;
+
+  const copyCmd = () => {
+    navigator.clipboard.writeText(agentCmd);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto h-full flex flex-col pb-8 font-sans">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 shrink-0">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
-              {environment === "development" ? "Local & Dev System Metrics" : "Infrastructure & Node Clusters"}
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider border ${
-                environment === "development"
-                  ? "bg-amber-50 text-amber-700 border-amber-200/80"
-                  : "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  environment === "development" ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
-                }`}
-              ></span>
-              {environment === "development" ? "Development Isolated" : "Production Fleet"}
-            </span>
-          </div>
-          <p className="text-[13.5px] text-[#425466]">
-            {environment === "development"
-              ? "Optional local CPU, RAM, and Disk telemetry from nexvora_agent.py — never affects Production SLA."
-              : "Production hardware utilization, distributed worker nodes, and live system telemetry."}
-          </p>
+    <div className="space-y-5 max-w-6xl mx-auto pb-10 font-sans">
+      {/* Header — Matching Reference 04_Local_Infrastructure */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111214]">
+            {environment === "development" ? "Local Infrastructure" : "Production Infrastructure"}
+          </h1>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+              isOnline
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-slate-100 text-slate-600 border-slate-200"
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+            {isOnline ? "Agent online" : "Waiting for agent"}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-          <div className="flex bg-[#FAFBFD] p-1 rounded-xl border border-slate-200/90 text-xs font-bold shadow-2xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex bg-[#F1F5F9] p-1 rounded-xl border border-slate-200 text-xs font-bold">
             <button
               onClick={() => setEnvironment("development")}
-              className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-                environment === "development"
-                  ? "bg-[#111214] text-white shadow-xs"
-                  : "text-[#425466] hover:text-[#0A2540]"
+              className={`px-3 py-1.5 rounded-lg cursor-pointer ${
+                environment === "development" ? "bg-[#111214] text-white" : "text-slate-600 hover:text-[#111214]"
               }`}
             >
               Development
             </button>
             <button
               onClick={() => setEnvironment("production")}
-              className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-                environment === "production"
-                  ? "bg-[#111214] text-white shadow-xs"
-                  : "text-[#425466] hover:text-[#0A2540]"
+              className={`px-3 py-1.5 rounded-lg cursor-pointer ${
+                environment === "production" ? "bg-[#111214] text-white" : "text-slate-600 hover:text-[#111214]"
               }`}
             >
               Production
             </button>
           </div>
-
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="bg-white border border-slate-200/90 text-[#0A2540] rounded-xl px-3 py-2 text-xs font-bold outline-none"
+            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-[#111214] cursor-pointer outline-none"
           >
             <option value="1h">Last 1h</option>
+            <option value="6h">Last 6h</option>
             <option value="24h">Last 24h</option>
-            <option value="7d">Last 7d</option>
           </select>
-
-          <button
-            onClick={() => setShowGuide(!showGuide)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200/90 text-[#0A2540] text-[13px] font-bold hover:bg-[#FAFBFD] transition shadow-xs cursor-pointer"
-          >
-            <Terminal size={14} className="text-[#111214]" />
-            {showGuide ? "Hide Agent Setup" : "Agent Setup"}
-          </button>
         </div>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <Cpu size={15} className="text-[#111214]" /> CPU Utilization
+      {/* 3 Metric KPI Cards with Sparklines */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <Cpu size={13} className="text-violet-600" /> CPU
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">
-              {cpuVal < 80 ? "Healthy" : "Elevated"}
-            </span>
+            <span className="text-[10.5px] font-mono text-slate-400">{metrics.length} samples</span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">{cpuVal.toFixed(1)}%</p>
-          <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-[#111214] h-2 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, cpuVal)}%` }}></div>
-          </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">
-            {metrics.length} {environment} samples ({period})
-          </span>
+          <div className="text-3xl font-extrabold text-[#111214] mt-1 tabular-nums">{cpuVal}%</div>
+          <Sparkline values={cpuSeries} color="#7C3AED" gradId="cpuGrad" />
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <Activity size={15} className="text-blue-500" /> Memory (RAM)
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <Activity size={13} className="text-blue-600" /> RAM
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60 uppercase">Optimal</span>
+            <span className="text-[10.5px] font-mono text-slate-400">{metrics.length} samples</span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">{ramVal.toFixed(1)}%</p>
-          <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-blue-500 h-2 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, ramVal)}%` }}></div>
-          </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">Environment: {environment}</span>
+          <div className="text-3xl font-extrabold text-[#111214] mt-1 tabular-nums">{ramVal}%</div>
+          <Sparkline values={ramSeries} color="#2563EB" gradId="ramGrad" />
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <HardDrive size={15} className="text-emerald-500" /> Storage (Disk)
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <HardDrive size={13} className="text-emerald-600" /> Disk
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 uppercase">
-              {diskVal.toFixed(0)}% Used
-            </span>
+            <span className="text-[10.5px] font-mono text-slate-400">{metrics.length} samples</span>
           </div>
-          <p className="text-3xl font-extrabold text-[#0A2540] tracking-tight">{diskVal.toFixed(1)}%</p>
-          <div className="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div className="bg-emerald-500 h-2 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, diskVal)}%` }}></div>
-          </div>
-          <span className="text-[11.5px] text-[#425466] mt-2.5 block font-medium">Volume Telemetry</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-[#425466] uppercase tracking-wider flex items-center gap-1.5">
-              <Network size={15} className="text-slate-600" /> Isolation Scope
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 uppercase">
-              Strict
-            </span>
-          </div>
-          <p className="text-2xl font-extrabold text-[#0A2540] tracking-tight capitalize">{environment}</p>
-          <span className="text-[11.5px] text-[#425466] mt-3 block font-medium">
-            {environment === "development"
-              ? "Zero impact on Production Health Score"
-              : "Feeds Production Health Score & SLA"}
-          </span>
+          <div className="text-3xl font-extrabold text-[#111214] mt-1 tabular-nums">{diskVal}%</div>
+          <Sparkline values={diskSeries} color="#10B981" gradId="diskGrad" />
         </div>
       </div>
 
-      {/* Cluster Nodes Table */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-        <div className="p-5 border-b border-slate-100 bg-[#FAFBFD] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-            <Server size={17} className="text-[#111214]" />{" "}
-            {environment === "development" ? "Local Development Host" : "Active Worker Nodes & Fleet Status"}
-          </h2>
-          <span className="text-xs font-mono font-bold bg-white border border-slate-200 text-slate-700 px-3 py-1 rounded-full shadow-xs self-start sm:self-auto capitalize">
-            {environment}
-          </span>
-        </div>
-
-        <div className="divide-y divide-slate-100">
-          {clusterNodes.map((node) => (
-            <div key={node.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
-              <div className="flex items-center gap-3.5">
-                <div className="p-3 rounded-xl bg-slate-100/80 border border-slate-200/70 text-[#0A2540]">
-                  <Server size={18} />
-                </div>
-                <div>
-                  <h3 className="font-bold text-[14px] text-[#0A2540] flex items-center gap-2">
-                    {node.name}
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
-                      {node.status}
-                    </span>
-                  </h3>
-                  <span className="text-[11.5px] font-mono text-[#425466]">{node.id}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-4 gap-4 sm:gap-8 text-[12px] pt-2 sm:pt-0 border-t sm:border-0 border-slate-100">
-                <div>
-                  <span className="text-[#425466] block text-[10px] uppercase font-bold tracking-wider">CPU</span>
-                  <strong className="text-[#0A2540] font-bold text-[13px]">{node.cpu}%</strong>
-                </div>
-                <div>
-                  <span className="text-[#425466] block text-[10px] uppercase font-bold tracking-wider">RAM</span>
-                  <strong className="text-[#0A2540] font-bold text-[13px]">{node.ram}%</strong>
-                </div>
-                <div>
-                  <span className="text-[#425466] block text-[10px] uppercase font-bold tracking-wider">Disk</span>
-                  <strong className="text-[#0A2540] font-bold text-[13px]">{node.disk}%</strong>
-                </div>
-                <div>
-                  <span className="text-[#425466] block text-[10px] uppercase font-bold tracking-wider">Latency</span>
-                  <strong className="text-emerald-600 font-bold font-mono text-[13px]">{node.latency}</strong>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Ingestion Script Guide */}
-      {showGuide && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-[15px] font-bold text-[#0A2540] flex items-center gap-2">
-              <Terminal size={16} className="text-[#111214]" /> Python System Agent (`nexvora_agent.py`)
+      {/* Port / Agent Command & Process Crashes Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(17,18,20,0.03)] space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[15px] font-bold text-[#111214] flex items-center gap-2">
+              <Server size={15} className="text-violet-600" /> Port, Process &amp; Log Agent
             </h3>
             <button
-              onClick={copyScript}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+              type="button"
+              onClick={copyCmd}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111214] text-white text-[11px] font-bold cursor-pointer hover:bg-slate-800"
             >
-              {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-              {copied ? "Copied" : "Copy Command"}
+              {copied ? <Check size={11} /> : <Copy size={11} />}
+              {copied ? "Copied" : "Copy cmd"}
             </button>
           </div>
-          <p className="text-[13px] text-[#425466] mb-3">
-            Download your full pre-configured <code className="font-mono bg-slate-100 px-1 rounded">nexvora_agent.py</code> snippet from <strong>Settings &rarr; Environments &amp; Setup</strong>.
+          <p className="text-xs text-slate-500">
+            Run <code className="font-mono text-[11px] bg-slate-100 px-1 py-0.5 rounded">nexvora_agent.py</code> to stream live CPU/RAM/Disk, detect downed ports, catch crashed processes, and tail log files.
           </p>
-          <pre className="bg-[#0A2540] text-emerald-400 p-4 rounded-xl font-mono text-[12.5px] overflow-x-auto leading-relaxed border border-slate-800">
-            {scriptCode}
+          <pre className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-3 text-[11px] font-mono text-[#1E293B] overflow-x-auto whitespace-pre-wrap break-all">
+            {agentCmd}
           </pre>
         </div>
-      )}
+
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(17,18,20,0.03)] space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[15px] font-bold text-[#111214]">Process &amp; Port Alerts</h3>
+              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                {crashLogs.length} alert{crashLogs.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <Link href="/logs" className="text-xs font-bold text-violet-600 hover:underline">
+              View logs →
+            </Link>
+          </div>
+
+          {crashLogs.length === 0 ? (
+            <div className="p-6 rounded-xl bg-[#F8FAFC] border border-slate-200/70 text-center text-xs text-slate-500">
+              No port or process crash alerts recorded yet in {environment}.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {crashLogs.slice(0, 4).map((c) => (
+                <div key={c.id} className="p-3 rounded-xl bg-rose-50/60 border border-rose-200/80 flex items-start gap-2.5">
+                  <AlertTriangle size={14} className="text-rose-600 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono font-semibold text-[#111214] break-words">{c.message}</p>
+                    <span className="text-[10.5px] font-mono text-slate-500">
+                      {c.timestamp ? new Date(c.timestamp).toLocaleString() : "recent"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Recent Log / Metric Feed Table */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h3 className="text-[14.5px] font-bold text-[#111214] flex items-center gap-2">
+            <Terminal size={14} className="text-violet-600" /> Recent Telemetry Events
+          </h3>
+          <span className="text-[11px] font-mono text-slate-500">{agentLogs.length} events</span>
+        </div>
+        {agentLogs.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-500">
+            No log file or error telemetry received yet for {environment}.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F8FAFC] border-b border-slate-100 text-[11px] text-slate-500">
+                <tr>
+                  <th className="py-2.5 px-5">Message</th>
+                  <th className="py-2.5 px-4">Route</th>
+                  <th className="py-2.5 px-4">Level</th>
+                  <th className="py-2.5 px-5 text-right">Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {agentLogs.slice(0, 6).map((l) => (
+                  <tr key={l.id} className="hover:bg-violet-50/30">
+                    <td className="py-2.5 px-5 font-mono font-semibold text-[#111214] max-w-md truncate">{l.message}</td>
+                    <td className="py-2.5 px-4 font-mono text-slate-500">{l.url || "/"}</td>
+                    <td className="py-2.5 px-4">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-violet-50 text-violet-700 border border-violet-200">
+                        {l.level || "error"}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-5 text-right font-mono text-slate-500">
+                      {l.timestamp ? new Date(l.timestamp).toLocaleTimeString() : "recent"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

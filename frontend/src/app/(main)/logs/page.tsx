@@ -321,58 +321,98 @@ export default function LogsPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-8.5rem)] font-sans max-w-[1440px] mx-auto pb-4">
-      {/* Header */}
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-4 border-b border-slate-200/80">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A2540]">
-              {environment === "development" ? "Development Logs & Pre-Deploy Errors" : "Production Logs & Traces"}
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider border ${
-                environment === "development"
-                  ? "bg-amber-50 text-amber-700 border-amber-200/80"
-                  : "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  environment === "development" ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
-                }`}
-              ></span>
-              {environment === "development" ? "Development Isolated" : "Production Live"}
-            </span>
-          </div>
-          <p className="text-[13.5px] text-[#425466]">
-            {environment === "development"
-              ? "Catch local dev errors, slow API calls, and stacktraces before deployment — isolated from Production SLA & Revenue."
-              : "Live production error stream, distributed OTLP spans, and incident ticket escalation."}
-          </p>
+      {/* Header — Matching Reference 02_Live_Dev_Logs */}
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111214]">
+            {environment === "development" ? "Live Dev Logs" : "Production Logs"}
+          </h1>
+          <button
+            type="button"
+            onClick={() => setIsLive((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${
+              isLive
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : "bg-slate-100 text-slate-600 border-slate-200"
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+            {isLive ? "SSE connected" : "Paused"}
+          </button>
         </div>
 
-        {/* Environment Switcher */}
-        <div className="flex bg-[#FAFBFD] p-1 rounded-xl border border-slate-200/90 text-xs font-bold self-start sm:self-auto shadow-2xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex bg-[#F1F5F9] p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <button
+              onClick={() => setEnvironment("development")}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                environment === "development" ? "bg-[#111214] text-white shadow-xs" : "text-slate-600 hover:text-[#111214]"
+              }`}
+            >
+              Development
+            </button>
+            <button
+              onClick={() => setEnvironment("production")}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                environment === "production" ? "bg-[#111214] text-white shadow-xs" : "text-slate-600 hover:text-[#111214]"
+              }`}
+            >
+              Production
+            </button>
+          </div>
           <button
-            onClick={() => setEnvironment("development")}
-            className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-              environment === "development"
-                ? "bg-[#111214] text-white shadow-xs"
-                : "text-[#425466] hover:text-[#0A2540]"
-            }`}
+            type="button"
+            onClick={() => setIsLive((v) => !v)}
+            className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#111214] cursor-pointer"
           >
-            Development
+            {isLive ? "Pause" : "Resume"}
           </button>
           <button
-            onClick={() => setEnvironment("production")}
-            className={`px-3.5 py-2 rounded-lg transition-all cursor-pointer ${
-              environment === "production"
-                ? "bg-[#111214] text-white shadow-xs"
-                : "text-[#425466] hover:text-[#0A2540]"
-            }`}
+            type="button"
+            onClick={handleRetentionCleanup}
+            disabled={cleaningLogs}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#111214] cursor-pointer disabled:opacity-50"
           >
-            Production
+            <Trash2 size={12} />
+            {cleaningLogs ? "Cleaning..." : "Clean Old Logs"}
           </button>
         </div>
+      </div>
+
+      {/* Violet Underline Tabs */}
+      <div className="shrink-0 flex items-center gap-6 border-b border-slate-200 mb-4 text-[13px] font-bold">
+        <button
+          onClick={() => setViewMode("logs")}
+          className={`pb-2.5 border-b-2 transition cursor-pointer ${
+            viewMode === "logs"
+              ? "border-violet-600 text-violet-700"
+              : "border-transparent text-slate-500 hover:text-[#111214]"
+          }`}
+        >
+          Live Feed ({logs.length})
+        </button>
+        <button
+          onClick={() => setViewMode("slow")}
+          className={`pb-2.5 border-b-2 transition inline-flex items-center gap-1.5 cursor-pointer ${
+            viewMode === "slow"
+              ? "border-violet-600 text-violet-700"
+              : "border-transparent text-slate-500 hover:text-[#111214]"
+          }`}
+        >
+          <Clock size={13} />
+          Slow API Calls ({slowSpans.length})
+        </button>
+        <button
+          onClick={() => setViewMode("traces")}
+          className={`pb-2.5 border-b-2 transition inline-flex items-center gap-1.5 cursor-pointer ${
+            viewMode === "traces"
+              ? "border-violet-600 text-violet-700"
+              : "border-transparent text-slate-500 hover:text-[#111214]"
+          }`}
+        >
+          <Activity size={13} />
+          OTLP Spans ({spans.length})
+        </button>
       </div>
 
       {bugNotice && (
@@ -517,6 +557,67 @@ export default function LogsPage() {
         </div>
       )}
 
+      {/* Live Log Volume Stacked Bar Chart — Matching Reference 02_Live_Dev_Logs */}
+      {viewMode === "logs" && (
+        <div className="shrink-0 bg-white border border-slate-200/80 rounded-2xl p-4 mb-4 shadow-[0_1px_3px_rgba(17,18,20,0.03)]">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-[13px] font-bold text-[#111214]">Live log volume</h3>
+            <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-violet-400" /> Info
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-400" /> Warn
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-rose-400" /> Error
+              </span>
+            </div>
+          </div>
+          {(() => {
+            const slots = 24;
+            const buckets = Array.from({ length: slots }, () => ({ info: 0, warn: 0, error: 0 }));
+            filteredLogs.forEach((l) => {
+              const dt = new Date(l.last_seen || l.timestamp || "");
+              const idx = !isNaN(dt.getTime()) ? dt.getHours() : 12;
+              const b = buckets[Math.min(slots - 1, Math.max(0, idx))];
+              if (l.level === "info") b.info += 1;
+              else if (l.level === "warn") b.warn += 1;
+              else b.error += 1;
+            });
+            const maxTotal = Math.max(1, ...buckets.map((b) => b.info + b.warn + b.error));
+            return (
+              <div className="h-20 flex items-end gap-1 pt-2 px-1 border-b border-slate-100">
+                {buckets.map((b, i) => {
+                  const total = b.info + b.warn + b.error;
+                  const hPct = total > 0 ? Math.max(16, Math.round((total / maxTotal) * 100)) : 6;
+                  const errPct = total > 0 ? (b.error / total) * 100 : 0;
+                  const warnPct = total > 0 ? (b.warn / total) * 100 : 0;
+                  const infoPct = total > 0 ? (b.info / total) * 100 : 0;
+                  return (
+                    <div
+                      key={i}
+                      title={`${String(i).padStart(2, "0")}:00 — ${b.error} error, ${b.warn} warn, ${b.info} info`}
+                      className="flex-1 flex flex-col justify-end h-full"
+                    >
+                      {total === 0 ? (
+                        <div className="w-full rounded-t-xs bg-slate-100" style={{ height: `${hPct}%` }} />
+                      ) : (
+                        <div className="w-full flex flex-col rounded-t-xs overflow-hidden" style={{ height: `${hPct}%` }}>
+                          {errPct > 0 && <div className="w-full bg-rose-400" style={{ height: `${errPct}%` }} />}
+                          {warnPct > 0 && <div className="w-full bg-amber-400" style={{ height: `${warnPct}%` }} />}
+                          {infoPct > 0 && <div className="w-full bg-violet-400" style={{ height: `${infoPct}%` }} />}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
       {/* Views */}
       {viewMode === "traces" || viewMode === "slow" ? (
         <div className="flex-1 bg-white border border-slate-200/80 rounded-2xl overflow-auto shadow-[0_4px_20px_rgba(10,37,64,0.03)]">
@@ -607,8 +708,8 @@ export default function LogsPage() {
                   <div
                     key={log.id}
                     onClick={() => setSelectedLog(log)}
-                    className={`p-4 cursor-pointer hover:bg-slate-50/70 transition-all ${
-                      selectedLog?.id === log.id ? "bg-[#111214]/5 border-l-4 border-l-[#111214]" : ""
+                    className={`p-4 cursor-pointer hover:bg-violet-50/40 transition-all ${
+                      selectedLog?.id === log.id ? "bg-violet-50/70 border-l-4 border-l-violet-600" : ""
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -760,8 +861,8 @@ export default function LogsPage() {
                           <button
                             type="button"
                             onClick={() => setShowRawStack(false)}
-                            className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                              !showRawStack ? "bg-white text-emerald-700 shadow-2xs" : "text-slate-600"
+                            className={`px-2.5 py-0.5 rounded-md cursor-pointer ${
+                              !showRawStack ? "bg-violet-100 text-violet-700" : "text-slate-600"
                             }`}
                           >
                             Original (Source-Mapped)
@@ -769,8 +870,8 @@ export default function LogsPage() {
                           <button
                             type="button"
                             onClick={() => setShowRawStack(true)}
-                            className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                              showRawStack ? "bg-white text-[#0A2540] shadow-2xs" : "text-slate-600"
+                            className={`px-2.5 py-0.5 rounded-md cursor-pointer ${
+                              showRawStack ? "bg-white text-[#111214] shadow-2xs" : "text-slate-600"
                             }`}
                           >
                             Raw Minified
