@@ -21,6 +21,10 @@ function RegisterContent() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
     setLoading(true);
 
     try {
@@ -142,7 +146,9 @@ function RegisterContent() {
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => {
+              window.location.href = getApiUrl("/api/auth/oauth/google/start");
+            }}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs font-semibold text-slate-700 cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -156,7 +162,9 @@ function RegisterContent() {
 
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => {
+              window.location.href = getApiUrl("/api/auth/oauth/github/start");
+            }}
             className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 transition-all text-xs font-semibold text-slate-700 cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
